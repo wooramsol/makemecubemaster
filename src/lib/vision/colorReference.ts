@@ -30,6 +30,8 @@ const DEFAULT_LAB: Record<StickerColor, [number, number, number]> = {
   B: [32, 28, -52],
 };
 
+const COLOR_CALIBRATION_STORAGE_KEY = 'makemecubemaster-color-calibration';
+
 let learnedLabs: Partial<Record<StickerColor, [number, number, number]>> = {};
 let calibrated = false;
 
@@ -56,12 +58,42 @@ export function getLearnedLabRefs(): Record<StickerColor, [number, number, numbe
 export function resetColorReferences(): void {
   learnedLabs = {};
   calibrated = false;
+  try {
+    localStorage.removeItem(COLOR_CALIBRATION_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+/** Restore saved LAB refs from a previous session. */
+export function loadPersistedColorReferences(): boolean {
+  try {
+    const raw = localStorage.getItem(COLOR_CALIBRATION_STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as Partial<Record<StickerColor, [number, number, number]>>;
+    if (!COLOR_LEARN_ORDER.every((c) => parsed[c])) return false;
+    learnedLabs = parsed;
+    calibrated = true;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function persistColorReferences(): void {
+  if (!isColorsCalibrated()) return;
+  try {
+    localStorage.setItem(COLOR_CALIBRATION_STORAGE_KEY, JSON.stringify(learnedLabs));
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export function saveLearnedColor(color: StickerColor, lab: [number, number, number]): void {
   learnedLabs[color] = lab;
   if (COLOR_LEARN_ORDER.every((c) => learnedLabs[c])) {
     calibrated = true;
+    persistColorReferences();
   }
 }
 

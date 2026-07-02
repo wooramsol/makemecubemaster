@@ -24,11 +24,11 @@ export default function App() {
     currentMove,
     confirmColorLearn,
     startLiveScan,
-    retryLiveScan,
     requestRescanFace,
     startTracking,
     stopTracking,
-    skipCurrentMove,
+    nextCurrentMove,
+    resetColorCalibration,
   } = useCubeApp(videoRef);
   const viewportRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
@@ -156,7 +156,9 @@ export default function App() {
             <ScanReadyOverlay
               visible={state.phase === 'scanReady'}
               feedback={state.detectionFeedback}
+              savedColors={state.colorsCalibrated}
               onStart={startLiveScan}
+              onResetColors={resetColorCalibration}
             />
 
             <ScannedFacesBar
@@ -187,6 +189,7 @@ export default function App() {
               needsNewFace={state.detectionFeedback.status === 'rotate'}
               needsClearerCenter={state.liveScanNeedsClearerCenter}
               needsDeferredWarmFace={state.liveScanNeedsDeferredWarmFace}
+              onResetColors={resetColorCalibration}
             />
 
             <SolvingCubeAROverlay
@@ -209,21 +212,12 @@ export default function App() {
                 facelet={state.solvingFacelet}
                 moves={state.solution?.moves ?? []}
                 currentIndex={state.solution?.currentIndex ?? 0}
-                rotationProgress={state.solvingFeedback.rotationProgress}
-                scanMatch={state.solvingFeedback.scanMatch}
-                handMotionDetected={state.solvingFeedback.handMotionDetected}
                 wrongMove={state.solvingFeedback.wrongMove}
                 currentStep={currentStep}
                 totalSteps={totalSteps}
-                frameWidth={dimensions.width}
-                frameHeight={dimensions.height}
                 viewportWidth={viewportSize.width}
                 viewportHeight={viewportSize.height}
-                layerTurnInProgress={state.solvingFeedback.layerTurnInProgress}
-                sawShapeBreak={state.solvingFeedback.sawShapeBreak}
-                layerTurnValidated={state.solvingFeedback.layerTurnValidated}
-                holdFaceAligned={state.solvingFeedback.holdFaceAligned}
-                onSkip={skipCurrentMove}
+                onNext={nextCurrentMove}
               />
             )}
 
@@ -262,7 +256,7 @@ export default function App() {
             />
             <p>{state.error ?? webcamState.error}</p>
             <div className="error-actions">
-              <button type="button" className="error-button primary" onClick={retryLiveScan}>
+              <button type="button" className="error-button primary" onClick={resetColorCalibration}>
                 Re-calibrate colors
               </button>
             </div>
