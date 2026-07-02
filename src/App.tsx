@@ -257,6 +257,8 @@ export default function App() {
             <ScannedFacesBar
               visible={showScannedFaces}
               scannedFaces={state.scannedFaceColors}
+              interactive={Object.keys(state.scannedFaceColors).length > 0}
+              onRescanFace={requestRescanFace}
             />
             <p>{state.error ?? webcamState.error}</p>
             <div className="error-actions">
