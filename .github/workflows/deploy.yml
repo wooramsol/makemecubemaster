@@ -36,7 +36,7 @@ jobs:
           VITE_BASE_PATH: /makemecubemaster/
 
       - name: Stamp deploy metadata
-        run: echo "${{ github.sha }}" > dist/.deploy-sha
+        run: echo "${{ github.sha }}" > dist/deploy-sha.txt
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
