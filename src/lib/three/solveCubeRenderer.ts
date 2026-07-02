@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import Cube from 'cubejs';
 import type { FaceId, Move } from '../../types';
 import { FACE_NORMALS, isDoubleMove, isPrimeMove, moveFace, MOVE_AXES } from '../cube/moves';
+import { getSelfieHoldPose } from '../cube/selfieHoldPose';
 import {
   CUBIE_BODY_HEX,
   cubiesFromFacelet,
@@ -30,9 +31,28 @@ export function displayMoveAngle(move: Move): number {
   return sign * (isDoubleMove(move) ? Math.PI : Math.PI / 2);
 }
 
-/** Classic isometric tilt — top, front, and right faces appear equally. */
-const GUIDE_ISO_PITCH = -Math.atan(1 / Math.SQRT2);
-const GUIDE_ISO_YAW = Math.PI / 4;
+/** Rotate the guide cube so the turning face (arrow) points at the camera. */
+function eulerToShowTurnFace(move: Move): [number, number, number] {
+  const turn = moveFace(move);
+  const hold = getSelfieHoldPose(move);
+
+  switch (turn) {
+    case 'F':
+      return [-0.48, (3 * Math.PI) / 4, 0];
+    case 'B':
+      return [-0.48, Math.PI, 0];
+    case 'R':
+      return [-0.48, Math.PI / 2, 0];
+    case 'L':
+      return [-0.48, -Math.PI / 2, 0];
+    case 'U':
+      return [-1.05, hold.euler[1], 0];
+    case 'D':
+      return [0.88, hold.euler[1], 0];
+    default:
+      return hold.euler;
+  }
+}
 
 interface CubieMesh {
   group: THREE.Group;
@@ -129,8 +149,7 @@ export class SolveCubeRenderer {
     fill.position.set(-4, 1, -3);
     this.scene.add(fill);
 
-    this.cubeRoot.rotation.x = GUIDE_ISO_PITCH;
-    this.cubeRoot.rotation.y = GUIDE_ISO_YAW;
+    this.cubeRoot.rotation.set(0, 0, 0);
     this.scene.add(this.cubeRoot);
     this.cubeRoot.add(this.guideRoot);
 
@@ -263,9 +282,10 @@ export class SolveCubeRenderer {
     this.renderFrame();
   }
 
-  /** Isometric view — three faces visible with equal prominence. */
-  orientForMove(_move: Move): void {
-    this.cubeRoot.rotation.set(GUIDE_ISO_PITCH, GUIDE_ISO_YAW, 0);
+  /** Aim the turning face toward the fixed guide camera so the arrow stays visible. */
+  orientForMove(move: Move): void {
+    const [pitch, yaw, roll] = eulerToShowTurnFace(move);
+    this.cubeRoot.rotation.set(pitch, yaw, roll);
     this.renderFrame();
   }
 
