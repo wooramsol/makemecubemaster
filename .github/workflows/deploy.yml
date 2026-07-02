@@ -35,6 +35,9 @@ jobs:
         env:
           VITE_BASE_PATH: /makemecubemaster/
 
+      - name: Stamp deploy metadata
+        run: echo "${{ github.sha }}" > dist/.deploy-sha
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -64,6 +67,8 @@ jobs:
           publish_dir: ./dist
           publish_branch: gh-pages
           force_orphan: false
+          enable_jekyll: false
+          commit_message: deploy: ${{ github.sha }}
 
   deploy-actions:
     needs: build
