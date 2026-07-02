@@ -1,5 +1,6 @@
 import type { DetectionFeedback } from '../types';
 import { useConfirmKey } from '../hooks/useConfirmKey';
+import { KeyboardHint } from './KeyboardHint';
 
 interface ScanReadyOverlayProps {
   visible: boolean;
@@ -37,8 +38,9 @@ export function ScanReadyOverlay({
         <button type="button" className="capture-button" onClick={onStart}>
           Start scan
         </button>
+        <KeyboardHint action="start scanning" />
         {onResetColors && (
-          <button type="button" className="scan-ready-reset" onClick={onResetColors}>
+          <button type="button" className="color-reset-button" onClick={onResetColors}>
             Reset color calibration
           </button>
         )}

@@ -1,8 +1,10 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import type { Move } from '../types';
 import { getMoveGuidanceView } from '../lib/cube/moveGuidanceView';
 import { getSelfieHoldPose } from '../lib/cube/selfieHoldPose';
-import { getCenterRightPanelStyle } from '../lib/vision/guideOverlay';
+import { getCenterPanelStyle } from '../lib/vision/guideOverlay';
+import { useConfirmKey } from '../hooks/useConfirmKey';
+import { KeyboardHint } from './KeyboardHint';
 import { SolvingCubeGuide } from './SolvingCubeGuide';
 
 interface SolvingMoveHintProps {
@@ -15,7 +17,6 @@ interface SolvingMoveHintProps {
   currentStep: number;
   totalSteps: number;
   viewportWidth: number;
-  viewportHeight: number;
   onNext?: () => void;
 }
 
@@ -29,27 +30,17 @@ export function SolvingMoveHint({
   currentStep,
   totalSteps,
   viewportWidth,
-  viewportHeight,
   onNext,
 }: SolvingMoveHintProps) {
   const guidance = useMemo(() => getMoveGuidanceView(move), [move]);
   const holdPose = useMemo(() => getSelfieHoldPose(move), [move]);
 
   const panelStyle = useMemo(() => {
-    if (!viewportWidth || !viewportHeight) return undefined;
-    return getCenterRightPanelStyle(viewportWidth, viewportHeight);
-  }, [viewportWidth, viewportHeight]);
+    if (!viewportWidth) return undefined;
+    return getCenterPanelStyle(viewportWidth);
+  }, [viewportWidth]);
 
-  useEffect(() => {
-    if (!visible || !onNext) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter') return;
-      e.preventDefault();
-      onNext();
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [visible, onNext]);
+  useConfirmKey(onNext ?? (() => undefined), visible && Boolean(onNext));
 
   const wrong = Boolean(wrongMove);
 
@@ -87,6 +78,7 @@ export function SolvingMoveHint({
         </div>
 
         <p className="solving-move-hint-status">{statusText}</p>
+        {onNext && <KeyboardHint action="go to the next move" />}
       </div>
     </div>
   );

@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import Cube from 'cubejs';
 import type { FaceId, Move } from '../../types';
 import { FACE_NORMALS, isDoubleMove, isPrimeMove, moveFace, MOVE_AXES } from '../cube/moves';
-import { getMoveHoldFace } from '../cube/moveGuidanceView';
 import {
   CUBIE_BODY_HEX,
   cubiesFromFacelet,
@@ -31,12 +30,9 @@ export function displayMoveAngle(move: Move): number {
   return sign * (isDoubleMove(move) ? Math.PI : Math.PI / 2);
 }
 
-/** Cube yaw so the move's hold face points at the camera (+Z). */
-function guideYawForHoldFace(holdFace: FaceId): number {
-  if (holdFace === 'R') return -Math.PI / 2;
-  if (holdFace === 'L') return Math.PI / 2;
-  return 0;
-}
+/** Classic isometric tilt — top, front, and right faces appear equally. */
+const GUIDE_ISO_PITCH = -Math.atan(1 / Math.SQRT2);
+const GUIDE_ISO_YAW = Math.PI / 4;
 
 interface CubieMesh {
   group: THREE.Group;
@@ -133,8 +129,8 @@ export class SolveCubeRenderer {
     fill.position.set(-4, 1, -3);
     this.scene.add(fill);
 
-    this.cubeRoot.rotation.x = -0.42;
-    this.cubeRoot.rotation.y = 0.62;
+    this.cubeRoot.rotation.x = GUIDE_ISO_PITCH;
+    this.cubeRoot.rotation.y = GUIDE_ISO_YAW;
     this.scene.add(this.cubeRoot);
     this.cubeRoot.add(this.guideRoot);
 
@@ -267,26 +263,9 @@ export class SolveCubeRenderer {
     this.renderFrame();
   }
 
-  /**
-   * Orient the cube the way the user should hold it for this move:
-   * hold face toward the camera, turning layer peeking into view.
-   */
-  orientForMove(move: Move): void {
-    const holdFace = getMoveHoldFace(move);
-    const layer = moveFace(move);
-    const baseYaw = guideYawForHoldFace(holdFace);
-
-    let pitch = 0;
-    let sideYaw = -0.32;
-    if (layer === 'D') {
-      pitch = -0.5;
-    } else if (layer !== 'U') {
-      const normal = new THREE.Vector3(...FACE_NORMALS[layer]);
-      normal.applyEuler(new THREE.Euler(0, baseYaw, 0));
-      sideYaw = normal.x >= 0 ? -0.45 : 0.45;
-    }
-
-    this.cubeRoot.rotation.set(pitch, baseYaw + sideYaw, 0);
+  /** Isometric view — three faces visible with equal prominence. */
+  orientForMove(_move: Move): void {
+    this.cubeRoot.rotation.set(GUIDE_ISO_PITCH, GUIDE_ISO_YAW, 0);
     this.renderFrame();
   }
 

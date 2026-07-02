@@ -58,7 +58,7 @@ export function LiveScanOverlay({
         <p className="calibration-hint">Hold steady — reading colors</p>
       )}
       {onResetColors && (
-        <button type="button" className="live-scan-reset" onClick={onResetColors}>
+        <button type="button" className="color-reset-button color-reset-button--compact" onClick={onResetColors}>
           Reset color calibration
         </button>
       )}
