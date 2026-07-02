@@ -8,9 +8,11 @@ on:
 permissions:
   contents: write
 
+# Do not cancel an in-flight Pages publish — that was leaving GitHub Pages
+# stuck in deployment_queued until timeout.
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: pages-deploy-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -33,9 +35,10 @@ jobs:
         env:
           VITE_BASE_PATH: /makemecubemaster/
 
-      - name: Deploy to gh-pages branch
+      - name: Publish to gh-pages branch
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
-          cname: false
+          publish_branch: gh-pages
+          force_orphan: false
