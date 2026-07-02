@@ -7,15 +7,15 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
-# Do not cancel an in-flight Pages publish — that was leaving GitHub Pages
-# stuck in deployment_queued until timeout.
 concurrency:
-  group: pages-deploy-${{ github.ref }}
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -35,7 +35,45 @@ jobs:
         env:
           VITE_BASE_PATH: /makemecubemaster/
 
-      - name: Publish to gh-pages branch
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+      - name: Upload dist (legacy fallback)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: ./dist
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.actions-deploy.outputs.page_url }}
+    steps:
+      - name: Prefer GitHub Actions Pages source
+        continue-on-error: true
+        run: gh api --method PUT "repos/${{ github.repository }}/pages" -f build_type=workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Deploy via GitHub Actions
+        id: actions-deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Download dist for legacy fallback
+        if: steps.actions-deploy.outcome == 'failure'
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: ./dist
+
+      - name: Publish to gh-pages branch (legacy fallback)
+        if: steps.actions-deploy.outcome == 'failure'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
