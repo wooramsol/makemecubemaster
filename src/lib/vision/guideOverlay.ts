@@ -116,19 +116,27 @@ export function getPanelBesideGuideStyle(
   };
 }
 
-/** Solving hint panel — centered on the viewport. */
+/** Solving hint panel — top center, below the title bar. */
+export function getTopCenterPanelStyle(
+  viewportWidth: number,
+  panelMaxWidth = 280,
+): { left: string; top: string; transform: string; maxWidth: string; width: string } {
+  const width = Math.min(panelMaxWidth, Math.max(200, viewportWidth * 0.88));
+  return {
+    left: '50%',
+    top: 'calc(max(8px, env(safe-area-inset-top)) + var(--app-title-height) + 8px)',
+    transform: 'translateX(-50%)',
+    maxWidth: `${width}px`,
+    width: `${width}px`,
+  };
+}
+
+/** @deprecated Use getTopCenterPanelStyle */
 export function getCenterPanelStyle(
   viewportWidth: number,
   panelMaxWidth = 300,
 ): { left: string; top: string; transform: string; maxWidth: string; width: string } {
-  const width = Math.min(panelMaxWidth, Math.max(220, viewportWidth * 0.9));
-  return {
-    left: '50%',
-    top: '50%',
-    transform: 'translate(-50%, -50%)',
-    maxWidth: `${width}px`,
-    width: `${width}px`,
-  };
+  return getTopCenterPanelStyle(viewportWidth, panelMaxWidth);
 }
 
 /** White-balance spot (viewport coordinates) */
