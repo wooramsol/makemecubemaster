@@ -546,7 +546,9 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
   }, [beginLiveScan]);
 
   const requestRescanFace = useCallback((faceId: FaceId) => {
-    if (phaseRef.current !== 'liveScan') return;
+    const phase = phaseRef.current;
+    // Also allowed from the error screen — drops back into live scanning.
+    if (phase !== 'liveScan' && phase !== 'error') return;
     if (!liveAccumulator.current.getFaces().has(faceId)) return;
 
     solveTriggeredRef.current = false;
@@ -556,6 +558,8 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     const faces = liveAccumulator.current.getFaces();
     setState((s) => ({
       ...s,
+      phase: 'liveScan',
+      error: null,
       rescanTargetFace: faceId,
       knownFaces: [...faces.keys()],
       scannedFaceColors: scannedFacesForDisplay(faces),
@@ -660,7 +664,11 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
             }
           }
 
-          if (qualityIssues.length > 0) {
+          // Suspicious local patterns (e.g. many whites on one face) are
+          // legal on a scrambled cube, so they only block when the color
+          // counts are actually impossible; otherwise the solver's full
+          // structure/solvability validation is the real gate.
+          if (qualityIssues.length > 0 && !isCubeColorBalanced(solveMap)) {
             setState((s) => ({
               ...s,
               phase: 'error',
