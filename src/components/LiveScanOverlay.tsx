@@ -10,6 +10,7 @@ interface LiveScanOverlayProps {
   needsNewFace?: boolean;
   needsClearerCenter?: boolean;
   needsDeferredWarmFace?: boolean;
+  onResetColors?: () => void;
 }
 
 export function LiveScanOverlay({
@@ -20,6 +21,7 @@ export function LiveScanOverlay({
   needsNewFace = false,
   needsClearerCenter = false,
   needsDeferredWarmFace = false,
+  onResetColors,
 }: LiveScanOverlayProps) {
   if (phase !== 'liveScan') return null;
 
@@ -54,6 +56,11 @@ export function LiveScanOverlay({
       )}
       {needsClearerCenter && !needsNewFace && !needsDeferredWarmFace && (
         <p className="calibration-hint">Hold steady — reading colors</p>
+      )}
+      {onResetColors && (
+        <button type="button" className="live-scan-reset" onClick={onResetColors}>
+          Reset color calibration
+        </button>
       )}
     </div>
   );

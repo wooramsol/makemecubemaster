@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import type { AppPhase } from '../types';
 import {
   getGuideOverlayRect,
-  getSolvingScanOverlayRect,
   getWhiteSpotOverlayRect,
 } from '../lib/vision/guideOverlay';
 import { GuideOverlay } from './GuideOverlay';
@@ -25,10 +24,7 @@ function useGuideRects(
   viewportHeight: number,
 ) {
   return useMemo(() => {
-    const guideRect =
-      phase === 'solving'
-        ? getSolvingScanOverlayRect(frameWidth, frameHeight, viewportWidth, viewportHeight)
-        : getGuideOverlayRect(frameWidth, frameHeight, viewportWidth, viewportHeight);
+    const guideRect = getGuideOverlayRect(frameWidth, frameHeight, viewportWidth, viewportHeight);
     return {
       guideRect,
       spotRect: getWhiteSpotOverlayRect(frameWidth, frameHeight, viewportWidth, viewportHeight),
@@ -37,12 +33,7 @@ function useGuideRects(
 }
 
 function shouldShowGuide(phase: AppPhase): boolean {
-  return (
-    phase === 'colorLearn' ||
-    phase === 'scanReady' ||
-    phase === 'liveScan' ||
-    phase === 'solving'
-  );
+  return phase === 'colorLearn' || phase === 'scanReady' || phase === 'liveScan';
 }
 
 export function GuideLayer({

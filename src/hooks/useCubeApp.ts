@@ -41,6 +41,7 @@ import { formatImbalanceHint, isCubeColorBalanced, reconcileLiveScanFaces, hasUn
 import {
   COLOR_LEARN_ORDER,
   calibrateLearnedColor,
+  loadPersistedColorReferences,
   resetColorReferences,
   type ColorLearnSample,
 } from '../lib/vision/colorReference';
@@ -474,7 +475,12 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
 
       worker.postMessage({ type: 'init' });
       liveAccumulator.current.reset();
-      enterColorLearn();
+      if (loadPersistedColorReferences()) {
+        enterScanReady();
+        setState((s) => ({ ...s, colorsCalibrated: true }));
+      } else {
+        enterColorLearn();
+      }
     } catch (error) {
       setState((s) => ({
         ...s,
@@ -482,7 +488,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         error: error instanceof Error ? error.message : 'Init failed',
       }));
     }
-  }, [clearSolveTimeout, enterColorLearn]);
+  }, [clearSolveTimeout, enterColorLearn, enterScanReady]);
 
   useEffect(() => {
     void init();
@@ -912,7 +918,6 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
 
     const poseRotationProgress = result.rotationProgress;
     const handMotionDetected = stepResult.handMotionDetected;
-    const moveComplete = stepResult.moveComplete && !wrongMove;
     const rotationProgress = wrongMove
       ? Math.min(stepResult.rotationProgress, 0.35)
       : stepResult.rotationProgress;
@@ -991,20 +996,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     }));
 
     if (!expected) return;
-    if (Date.now() - solvingStartMs.current < 400) return;
-    if (Date.now() - stepReadyMs.current < 300) return;
-    if (!moveComplete) return;
-
-    if (solution) {
-      applyCompletedMove(expected);
-      const nextMove = solution.moves[solution.currentIndex + 1] ?? null;
-      syncExpectedMove(nextMove);
-      trackingLostFrames.current = 0;
-      resetMoveColorTracker(moveColorTrackerRef.current);
-      resetSolvingStepState(solvingStepStateRef.current);
-      recentFaceDetectionsRef.current = {};
-      stepReadyMs.current = Date.now();
-    }
+    // Moves advance only when the user taps Next or presses Enter.
   }, [videoRef, applyCompletedMove, buildFeedback, requestSolve, syncExpectedMove]);
 
   const runLoop = useCallback(() => {
@@ -1029,6 +1021,11 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
   const retryColorLearn = useCallback(() => {
     enterColorLearn();
   }, [enterColorLearn]);
+
+  const resetColorCalibration = useCallback(() => {
+    clearSolveTimeout();
+    enterColorLearn();
+  }, [clearSolveTimeout, enterColorLearn]);
 
   const skipCurrentMove = useCallback(() => {
     const solution = solutionRef.current;
@@ -1063,8 +1060,9 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     requestRescanFace,
     retryLiveScan,
     retryColorLearn,
+    resetColorCalibration,
     startTracking,
     stopTracking,
-    skipCurrentMove,
+    nextCurrentMove: skipCurrentMove,
   };
 }
