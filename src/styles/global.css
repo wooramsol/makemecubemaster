@@ -203,7 +203,8 @@ body,
   pointer-events: none;
 }
 
-.calibration-overlay .capture-button {
+.calibration-overlay .capture-button,
+.calibration-overlay .color-reset-button {
   pointer-events: auto;
 }
 
@@ -248,17 +249,19 @@ body,
 
 .scanned-faces-bar {
   position: absolute;
-  top: calc(max(4px, env(safe-area-inset-top)) + var(--app-title-height));
-  left: 0;
-  right: 0;
+  top: calc(max(8px, env(safe-area-inset-top)) + var(--app-title-height) + 4px);
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 30;
-  width: 100%;
-  padding: max(4px, env(safe-area-inset-top)) 8px 6px;
-  border-radius: 0 0 14px 14px;
-  background: rgba(0, 0, 0, 0.72);
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 8px 12px 10px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.78);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   pointer-events: none;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
 }
 
 .scanned-faces-bar--interactive {
@@ -613,21 +616,50 @@ body,
 }
 
 .scan-ready-reset,
-.live-scan-reset {
+.live-scan-reset,
+.color-reset-button {
   display: block;
-  margin: 8px auto 0;
-  border: none;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 11px;
-  font-weight: 500;
-  text-decoration: underline;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
   pointer-events: auto;
 }
 
-.live-scan-reset {
-  margin-top: 6px;
+.color-reset-button--compact {
+  width: auto;
+  margin: 8px auto 0;
+  padding: 7px 12px;
+  font-size: 11px;
+}
+
+.keyboard-hint {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.keyboard-hint kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 6px;
+  margin: 0 1px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 10px;
+  font-weight: 700;
+  font-family: inherit;
+  text-align: center;
 }
 
 .color-learn-overlay {
@@ -1105,7 +1137,7 @@ body,
 .solving-move-hint {
   position: absolute;
   z-index: 14;
-  width: min(42vw, 240px);
+  width: min(92vw, 300px);
   pointer-events: none;
 }
 

@@ -116,23 +116,16 @@ export function getPanelBesideGuideStyle(
   };
 }
 
-/** Solving hint panel — vertically centered on the right edge of the viewport. */
-export function getCenterRightPanelStyle(
+/** Solving hint panel — centered on the viewport. */
+export function getCenterPanelStyle(
   viewportWidth: number,
-  viewportHeight: number,
-  panelMaxWidth = 220,
-  gap = 10,
+  panelMaxWidth = 300,
 ): { left: string; top: string; transform: string; maxWidth: string; width: string } {
-  const width = Math.min(panelMaxWidth, Math.max(160, viewportWidth * 0.38));
-  const left = Math.max(gap, viewportWidth - width - gap);
-  const panelHeight = 320;
-  const minTop = panelHeight / 2 + 48;
-  const maxTop = Math.max(minTop, viewportHeight - panelHeight / 2 - 24);
-  const top = Math.max(minTop, Math.min(viewportHeight / 2, maxTop));
+  const width = Math.min(panelMaxWidth, Math.max(220, viewportWidth * 0.9));
   return {
-    left: `${left}px`,
-    top: `${top}px`,
-    transform: 'translateY(-50%)',
+    left: '50%',
+    top: '50%',
+    transform: 'translate(-50%, -50%)',
     maxWidth: `${width}px`,
     width: `${width}px`,
   };
