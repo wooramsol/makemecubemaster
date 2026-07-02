@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-build-${{ github.ref }}
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -38,16 +38,35 @@ jobs:
       - name: Stamp deploy metadata
         run: echo "${{ github.sha }}" > dist/deploy-sha.txt
 
-      - name: Upload dist
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+      - name: Upload dist backup
         uses: actions/upload-artifact@v4
         with:
           name: dist
           path: ./dist
           retention-days: 1
 
-  publish:
+  deploy:
     needs: build
     runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy via GitHub Actions
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  publish-legacy:
+    needs: build
+    runs-on: ubuntu-latest
+    # Keep gh-pages branch updated until Pages source is switched to GitHub Actions.
+    continue-on-error: true
     steps:
       - name: Download dist
         uses: actions/download-artifact@v4
