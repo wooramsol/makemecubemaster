@@ -68,7 +68,7 @@ jobs:
           publish_branch: gh-pages
           force_orphan: false
           enable_jekyll: false
-          commit_message: deploy: ${{ github.sha }}
+          commit_message: "deploy ${{ github.sha }}"
 
   deploy-actions:
     needs: build
