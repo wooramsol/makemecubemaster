@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-${{ github.ref }}
+  group: pages-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -38,19 +38,14 @@ jobs:
       - name: Stamp deploy metadata
         run: echo "${{ github.sha }}" > dist/deploy-sha.txt
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./dist
-
-      - name: Upload dist (legacy fallback)
+      - name: Upload dist
         uses: actions/upload-artifact@v4
         with:
           name: dist
           path: ./dist
           retention-days: 1
 
-  deploy-legacy:
+  publish:
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -69,21 +64,3 @@ jobs:
           force_orphan: false
           enable_jekyll: false
           commit_message: "deploy ${{ github.sha }}"
-
-  deploy-actions:
-    needs: build
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Prefer GitHub Actions Pages source
-        continue-on-error: true
-        run: gh api --method PUT "repos/${{ github.repository }}/pages" -f build_type=workflow
-        env:
-          GH_TOKEN: ${{ github.token }}
-
-      - name: Deploy via GitHub Actions
-        id: deployment
-        uses: actions/deploy-pages@v4
