@@ -51,10 +51,15 @@ export function getFaceLabel(faceId: FaceId): string {
 
 export function getFaceScanHint(faceId: FaceId): string {
   const n = FACE_NUMBER[faceId];
-  if (n === 1) {
-    return 'Scrambled cube — align any face in the guide';
-  }
-  return `Face ${n} — show a different unscanned face`;
+  const netHint = {
+    U: 'white center — top of the net',
+    F: 'green center — center-left of the net',
+    R: 'red center — center of the net',
+    B: 'blue center — hinge on the right',
+    L: 'orange center — far left of the net',
+    D: 'yellow center — bottom of the net',
+  }[faceId];
+  return `Face ${n} — ${netHint}`;
 }
 
 export const FACE_LABELS: Record<FaceId, string> = {

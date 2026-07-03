@@ -1,4 +1,5 @@
 import { identifyFaceFromCenter, getFaceCenterColor } from '../cube/colors';
+import { getNextScanFace } from '../cube/scanNet';
 import type { FaceId, ReadColor, StickerColor } from '../../types';
 import { isKnownColor } from './readColorUtils';
 
@@ -192,6 +193,11 @@ function pickFaceIdForCapture(
     return candidate === rescanTarget ? rescanTarget : null;
   }
 
+  const nextFace = getNextScanFace(faces.keys());
+  if (candidate && nextFace && candidate !== nextFace) {
+    return null;
+  }
+
   return candidate;
 }
 
@@ -201,9 +207,11 @@ function pickUpdateTarget(
   faces: Map<FaceId, ReadColor[]>,
   rescanTarget: FaceId | null,
 ): FaceId | null {
+  if (!rescanTarget) return null;
+
   const storedMatch = findStoredMatch(colors, faces);
   if (!storedMatch) return null;
-  if (rescanTarget && storedMatch !== rescanTarget) return null;
+  if (storedMatch !== rescanTarget) return null;
 
   const centerFaceId = resolveCenterFaceId(colors);
   if (centerFaceId && centerFaceId !== storedMatch) return null;
@@ -378,6 +386,7 @@ export class LiveFaceAccumulator {
     const centerFaceId = isKnownColor(center) ? identifyFaceFromCenter(center) : null;
     const storedMatch = findStoredMatch(colors, this.faces);
     const updateTarget = pickUpdateTarget(colors, this.faces, this.rescanTarget);
+    const nextExpected = this.rescanTarget ?? getNextScanFace(this.faces.keys());
 
     if (this.rescanTarget && storedMatch && storedMatch !== this.rescanTarget) {
       this.stableSinceMs = null;
@@ -389,6 +398,60 @@ export class LiveFaceAccumulator {
         currentFace: storedMatch,
         needsNewFace: true,
         rescanTarget: this.rescanTarget,
+      };
+    }
+
+    if (
+      !this.rescanTarget &&
+      storedMatch &&
+      nextExpected &&
+      storedMatch !== nextExpected
+    ) {
+      this.stableSinceMs = null;
+      this.stabilityAnchor = null;
+      this.pendingReadings = [];
+      this.pendingMedianReadings = [];
+      return {
+        ...empty,
+        currentFace: storedMatch,
+        holdingScannedFace: true,
+        needsNewFace: true,
+      };
+    }
+
+    if (
+      !this.rescanTarget &&
+      centerFaceId &&
+      !this.faces.has(centerFaceId) &&
+      nextExpected &&
+      centerFaceId !== nextExpected
+    ) {
+      this.stableSinceMs = null;
+      this.stabilityAnchor = null;
+      this.pendingReadings = [];
+      this.pendingMedianReadings = [];
+      return {
+        ...empty,
+        currentFace: centerFaceId,
+        needsNewFace: true,
+      };
+    }
+
+    if (
+      !this.rescanTarget &&
+      updateTarget &&
+      nextExpected &&
+      updateTarget !== nextExpected
+    ) {
+      this.stableSinceMs = null;
+      this.stabilityAnchor = null;
+      this.pendingReadings = [];
+      this.pendingMedianReadings = [];
+      return {
+        ...empty,
+        currentFace: updateTarget,
+        holdingScannedFace: true,
+        needsNewFace: true,
       };
     }
 

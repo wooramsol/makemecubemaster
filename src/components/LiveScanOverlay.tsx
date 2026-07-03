@@ -1,4 +1,6 @@
 import type { AppPhase, FaceId } from '../types';
+import { getNetScanHint } from '../lib/cube/scanNet';
+import { getNextScanFace } from '../lib/cube/scanNet';
 import { FACE_CENTER_LABEL } from './ScannedFacesBar';
 
 interface LiveScanOverlayProps {
@@ -16,7 +18,8 @@ export function LiveScanOverlay({
 }: LiveScanOverlayProps) {
   if (phase !== 'liveScan') return null;
 
-  const rescanLabel = rescanTargetFace ? FACE_CENTER_LABEL[rescanTargetFace] : null;
+  const targetFace = rescanTargetFace ?? getNextScanFace(knownFaces);
+  const targetLabel = targetFace ? FACE_CENTER_LABEL[targetFace] : null;
 
   return (
     <div className="calibration-overlay live-scan-overlay">
@@ -24,12 +27,20 @@ export function LiveScanOverlay({
         <div className="calibration-fill" style={{ width: `${progress * 100}%` }} />
       </div>
       <p className="calibration-sub">{knownFaces.length} / 6</p>
-      {rescanLabel ? (
+      {targetLabel && targetFace ? (
         <p className="calibration-hint">
-          Re-scanning <strong>{rescanLabel}</strong>
+          {rescanTargetFace ? (
+            <>
+              Re-scanning <strong>{targetLabel}</strong>
+            </>
+          ) : (
+            <>
+              Scan <strong>{targetLabel}</strong> · {getNetScanHint(targetFace)}
+            </>
+          )}
         </p>
       ) : (
-        <p className="calibration-hint">Scan each face</p>
+        <p className="calibration-hint">All faces scanned</p>
       )}
     </div>
   );

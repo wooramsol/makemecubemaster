@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import type { DetectionFeedback, FaceId, ReadColor } from '../types';
+import { getNetScanHint, getNextScanFace } from '../lib/cube/scanNet';
 import { getGuideOverlayRect, getLiveScanPanelStyle, isCompactViewport } from '../lib/vision/guideOverlay';
 import { FaceColorGrid } from './FaceColorGrid';
+import { FACE_CENTER_LABEL } from './ScannedFacesBar';
 
 interface DetectionOverlayProps {
   feedback: DetectionFeedback;
@@ -18,15 +20,23 @@ interface DetectionOverlayProps {
   viewportHeight: number;
 }
 
-function statusLabel(feedback: DetectionFeedback, lastCapturedFace: FaceId | null): string {
+function statusLabel(
+  feedback: DetectionFeedback,
+  lastCapturedFace: FaceId | null,
+  targetFace: FaceId | null,
+): string {
   if (feedback.status === 'stabilizing' || feedback.status === 'weak-read') {
     return `Scanning... ${feedback.stableProgress.toFixed(1)}/${feedback.stableTarget}s`;
   }
   if (feedback.status === 'searching') {
-    return 'Align face in frame';
+    return targetFace
+      ? `Align ${FACE_CENTER_LABEL[targetFace]} in frame`
+      : 'Align face in frame';
   }
   if (feedback.status === 'rotate') {
-    return 'Show a different face';
+    return targetFace
+      ? `Show ${FACE_CENTER_LABEL[targetFace]} · ${getNetScanHint(targetFace)}`
+      : 'Show the next face in the net';
   }
   if (feedback.status === 'captured') {
     return lastCapturedFace ? `Saved · ${lastCapturedFace}` : 'Saved';
@@ -37,16 +47,21 @@ function statusLabel(feedback: DetectionFeedback, lastCapturedFace: FaceId | nul
 export function DetectionOverlay({
   feedback,
   visible,
+  scannedFaces,
   lastCapturedFace,
   knownFaceCount,
   liveScanProgress,
-  rescanTargetFace: _rescanTargetFace = null,
+  rescanTargetFace = null,
   frameWidth,
   frameHeight,
   viewportWidth,
   viewportHeight,
 }: DetectionOverlayProps) {
   const compact = isCompactViewport(viewportWidth);
+  const scannedIds = Object.keys(scannedFaces).filter(
+    (id) => scannedFaces[id as FaceId],
+  ) as FaceId[];
+  const targetFace = rescanTargetFace ?? getNextScanFace(scannedIds);
 
   const panelStyle = useMemo(() => {
     const guideRect = getGuideOverlayRect(
@@ -92,7 +107,9 @@ export function DetectionOverlay({
         </div>
 
         <div className={`detection-status ${feedback.status}`}>
-          <span className="status-text">{statusLabel(feedback, lastCapturedFace)}</span>
+          <span className="status-text">
+            {statusLabel(feedback, lastCapturedFace, targetFace)}
+          </span>
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import type { FaceId, ReadColor } from '../types';
-import { ALL_FACES } from '../lib/cube/colors';
+import { getNextScanFace, SCAN_NET_SLOTS } from '../lib/cube/scanNet';
 import { FaceGridMini } from './FaceGridMini';
 
 export const FACE_CENTER_LABEL: Record<FaceId, string> = {
@@ -28,29 +28,39 @@ export function ScannedFacesBar({
 }: ScannedFacesBarProps) {
   if (!visible) return null;
 
-  const scannedCount = ALL_FACES.filter((id) => scannedFaces[id]).length;
+  const scannedIds = Object.keys(scannedFaces).filter(
+    (id) => scannedFaces[id as FaceId],
+  ) as FaceId[];
+  const scannedCount = scannedIds.length;
+  const nextScanFace = rescanTargetFace ?? getNextScanFace(scannedIds);
 
   return (
     <div
       className={`scanned-faces-bar${interactive ? ' scanned-faces-bar--interactive' : ''}`}
       aria-live="polite"
     >
-      <p className="scanned-faces-bar-title">Scanned {scannedCount}/6</p>
+      <p className="scanned-faces-bar-title">Net scan {scannedCount}/6</p>
       {interactive && scannedCount > 0 && (
-        <p className="scanned-faces-bar-hint">Tap a face in the palette to re-scan</p>
+        <p className="scanned-faces-bar-hint">Tap a face in the net to re-scan</p>
       )}
-      <div className="scanned-faces-bar-grid">
-        {ALL_FACES.map((faceId) => (
-          <FaceGridMini
+      <div className="scanned-faces-net-grid" aria-label="Cube net scan progress">
+        {SCAN_NET_SLOTS.map(({ faceId, gridColumn, gridRow }) => (
+          <div
             key={faceId}
-            faceId={faceId}
-            colors={scannedFaces[faceId] ?? null}
-            label={FACE_CENTER_LABEL[faceId]}
-            empty={!scannedFaces[faceId]}
-            onClick={onRescanFace}
-            selected={rescanTargetFace === faceId}
-            clickable={interactive}
-          />
+            className="scanned-faces-net-slot"
+            style={{ gridColumn, gridRow }}
+          >
+            <FaceGridMini
+              faceId={faceId}
+              colors={scannedFaces[faceId] ?? null}
+              label={FACE_CENTER_LABEL[faceId]}
+              empty={!scannedFaces[faceId]}
+              onClick={onRescanFace}
+              selected={rescanTargetFace === faceId}
+              highlightNext={interactive && nextScanFace === faceId}
+              clickable={interactive}
+            />
+          </div>
         ))}
       </div>
     </div>

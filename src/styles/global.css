@@ -395,6 +395,30 @@ body,
   padding-bottom: 2px;
 }
 
+.scanned-faces-net-grid {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  grid-template-rows: repeat(3, auto);
+  gap: 5px;
+  justify-content: center;
+}
+
+.scanned-faces-net-slot {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.face-grid-mini--next {
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.75);
+  border-radius: 6px;
+}
+
+.face-grid-mini--next .face-grid-mini-label {
+  color: #93c5fd;
+  font-weight: 700;
+}
+
 .face-grid-mini {
   display: flex;
   flex-direction: column;

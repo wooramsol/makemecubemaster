@@ -27,20 +27,20 @@ function holdStable(
 }
 
 describe('hold to update scanned face', () => {
-  it('keeps stabilizing an already-scanned face instead of asking to rotate', () => {
+  it('asks to rotate when an already-scanned face is held during guided scan', () => {
     const acc = new LiveFaceAccumulator();
     seedFaces(acc, [['U', U_FACE]]);
 
     const snapshot = acc.update(U_FACE, null, 0);
 
-    expect(snapshot.needsNewFace).toBe(false);
-    expect(snapshot.holdingScannedFace).toBe(true);
+    expect(snapshot.needsNewFace).toBe(true);
     expect(snapshot.currentFace).toBe('U');
   });
 
   it('replaces a stored face after a steady hold with clearer reads', () => {
     const acc = new LiveFaceAccumulator();
     seedFaces(acc, [['U', U_FACE_WRONG]]);
+    acc.setRescanTarget('U');
 
     const snapshot = holdStable(acc, U_FACE);
 
@@ -54,9 +54,6 @@ describe('hold to update scanned face', () => {
     seedFaces(acc, [
       ['U', uStored],
       ['F', ['G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G']],
-      ['B', ['B', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B']],
-      ['D', ['Y', 'Y', 'Y', 'Y', 'Y', 'Y', 'Y', 'Y', 'Y']],
-      ['L', ['O', 'O', 'O', 'O', 'O', 'O', 'O', 'O', 'O']],
     ]);
 
     const rView: ReadColor[] = ['W', 'R', 'W', 'R', 'R', 'R', 'W', 'R', 'W'];
@@ -65,5 +62,22 @@ describe('hold to update scanned face', () => {
     expect(snapshot.holdingScannedFace).toBe(false);
     expect(snapshot.newlyCaptured).toBe('R');
     expect(acc.getFaces().has('R')).toBe(true);
+  });
+
+  it('rejects out-of-order capture during guided scan', () => {
+    const acc = new LiveFaceAccumulator();
+    seedFaces(acc, [['U', U_FACE]]);
+
+    const fView: ReadColor[] = ['G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G'];
+    const snapshot = holdStable(acc, fView);
+
+    expect(snapshot.newlyCaptured).toBe('F');
+    expect(acc.getFaces().has('F')).toBe(true);
+
+    const bView: ReadColor[] = ['B', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B'];
+    const blocked = holdStable(acc, bView);
+
+    expect(blocked.newlyCaptured).toBeNull();
+    expect(acc.getFaces().has('B')).toBe(false);
   });
 });

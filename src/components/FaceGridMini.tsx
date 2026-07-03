@@ -8,6 +8,7 @@ interface FaceGridMiniProps {
   empty?: boolean;
   onClick?: (faceId: FaceId) => void;
   selected?: boolean;
+  highlightNext?: boolean;
   clickable?: boolean;
 }
 
@@ -18,6 +19,7 @@ export function FaceGridMini({
   empty = false,
   onClick,
   selected = false,
+  highlightNext = false,
   clickable = false,
 }: FaceGridMiniProps) {
   const hasColors = colors && colors.length === 9;
@@ -28,6 +30,7 @@ export function FaceGridMini({
     empty ? 'face-grid-mini--empty' : '',
     isInteractive ? 'face-grid-mini--clickable' : '',
     selected ? 'face-grid-mini--selected' : '',
+    highlightNext ? 'face-grid-mini--next' : '',
   ]
     .filter(Boolean)
     .join(' ');
