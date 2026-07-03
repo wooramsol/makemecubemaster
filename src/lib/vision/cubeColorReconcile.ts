@@ -1,5 +1,5 @@
 import type { FaceId, ReadColor, StickerColor } from '../../types';
-import { emptyColorCounts, applyFaceAwareReads } from './colorClassifier';
+import { emptyColorCounts } from './colorClassifier';
 import { isKnownColor } from './readColorUtils';
 
 const FACE_CENTER: Record<FaceId, StickerColor> = {
@@ -509,15 +509,11 @@ export function inferUncertainCells(
   return result;
 }
 
-/** Clear common per-face lighting misreads before global reconcile. */
+/** Pass-through clone — per-face auto-correction removed. */
 export function sanitizeDominantMisreads(
   faces: Map<FaceId, ReadColor[]>,
 ): Map<FaceId, ReadColor[]> {
-  const result = new Map<FaceId, ReadColor[]>();
-  for (const [faceId, colors] of faces) {
-    result.set(faceId, applyFaceAwareReads(colors, faceId));
-  }
-  return result;
+  return cloneReadFaces(faces);
 }
 
 /** Mark suspect colors on flagged faces uncertain, then re-run reconcileLiveScanFaces. */

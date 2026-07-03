@@ -1,9 +1,7 @@
 import { identifyFaceFromCenter, getFaceCenterColor } from '../cube/colors';
 import type { FaceId, ReadColor, StickerColor } from '../../types';
 import { isKnownColor } from './readColorUtils';
-import { wasLastCenterWarm, applyFaceAwareReads, medianCellMedians } from './colorClassifier';
-import { inferUncertainCells } from './cubeColorReconcile';
-import { isColorsCalibrated } from './colorReference';
+import { wasLastCenterWarm } from './colorClassifier';
 
 /** Periphery cells only — center is used for face ID and may jitter */
 const PERIPHERY_INDICES = [0, 1, 2, 3, 5, 6, 7, 8] as const;
@@ -78,28 +76,20 @@ function majorityVoteCells(readings: ReadColor[][]): ReadColor[] {
       }
       votes.set(c, (votes.get(c) ?? 0) + 1);
     }
+    void uncertainCount;
     if (votes.size === 0) {
       result.push('?');
       continue;
     }
     let best: StickerColor = 'W';
     let bestCount = 0;
-    const calibrated = isColorsCalibrated();
     for (const [color, count] of votes) {
-      if (!calibrated && (color === 'R' || color === 'O')) continue;
       if (count > bestCount) {
         bestCount = count;
         best = color;
       }
     }
-
-    const confidentReadings = readings.length - uncertainCount;
-    const minVotes = Math.max(2, Math.ceil(confidentReadings * 0.33));
-    if (bestCount < minVotes && !(bestCount >= 1 && votes.size === 1)) {
-      result.push('?');
-    } else {
-      result.push(best);
-    }
+    result.push(best);
   }
   return result;
 }
@@ -130,18 +120,14 @@ export function fallbackUncertainFromHistory(
 
     let best: StickerColor = 'W';
     let bestCount = 0;
-    let secondCount = 0;
     for (const [color, count] of votes) {
       if (count > bestCount) {
-        secondCount = bestCount;
         bestCount = count;
         best = color;
-      } else if (count > secondCount) {
-        secondCount = count;
       }
     }
 
-    if (bestCount >= 2 || (bestCount >= 1 && secondCount === 0)) {
+    if (bestCount >= 1) {
       result[i] = best;
     }
   }
@@ -269,7 +255,7 @@ export function mergeLockedScanFaces(
   return merged;
 }
 
-/** Per-face display — centers fixed; global ? fill only when all 6 faces are stored. */
+/** Show stored scan colors — only the center sticker is forced to the face color. */
 export function facesForDisplay(
   faces: Map<FaceId, ReadColor[]>,
 ): Map<FaceId, ReadColor[]> {
@@ -279,11 +265,6 @@ export function facesForDisplay(
     adjusted[4] = getFaceCenterColor(faceId);
     result.set(faceId, adjusted);
   }
-
-  if (result.size === 6) {
-    return inferUncertainCells(result);
-  }
-
   return result;
 }
 
@@ -421,16 +402,11 @@ export class LiveFaceAccumulator {
       }
 
       const voted = fallbackUncertainFromHistory(majorityVoteCells(history), history);
-      const votedMedians = medianCellMedians(this.pendingMedianReadings);
       const resolvedFaceId = pickFaceIdForCapture(voted, this.faces, history, this.rescanTarget);
 
       if (resolvedFaceId) {
         const isNew = !this.faces.has(resolvedFaceId);
-        const stored = applyFaceAwareReads(
-          [...voted],
-          resolvedFaceId,
-          votedMedians.length === 9 ? votedMedians : undefined,
-        );
+        const stored = [...voted];
         stored[4] = getFaceCenterColor(resolvedFaceId);
         const finishingRescan = this.rescanTarget === resolvedFaceId;
         if (finishingRescan && this.lockedFaces) {

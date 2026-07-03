@@ -61,7 +61,7 @@ export function DetectionOverlay({
             />
             {feedback.uncertainCells > 0 && (
               <p className="scan-live-preview-hint">
-                {feedback.uncertainCells} unclear — auto-fill as you scan other faces
+                {feedback.uncertainCells} unclear — hold steady or improve lighting
               </p>
             )}
           </div>

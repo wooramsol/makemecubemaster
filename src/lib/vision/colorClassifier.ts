@@ -500,42 +500,13 @@ export function sampleFaceColors(
   return sampleFaceCapture(ctx, width, height).colors;
 }
 
-interface FaceMisreadGuard {
-  suspect: StickerColor;
-  maxPeriphery: number;
-}
-
-const FACE_MISREAD_GUARDS: Record<FaceId, FaceMisreadGuard[]> = {
-  // Scrambled U/D faces can show four opposite-color corner stickers.
-  U: [{ suspect: 'Y', maxPeriphery: 4 }],
-  D: [{ suspect: 'W', maxPeriphery: 4 }],
-  F: [{ suspect: 'W', maxPeriphery: 4 }, { suspect: 'Y', maxPeriphery: 4 }],
-  B: [{ suspect: 'Y', maxPeriphery: 4 }],
-  R: [{ suspect: 'O', maxPeriphery: 4 }],
-  L: [{ suspect: 'R', maxPeriphery: 4 }],
-};
-
-/** Cap common lighting misreads on a known face before storing the scan. */
+/** Store camera reads as-is — face-aware capping removed. */
 export function applyFaceAwareReads(
   colors: ReadColor[],
-  faceId: FaceId,
-  medians?: [number, number, number][],
+  _faceId?: FaceId,
+  _medians?: [number, number, number][],
 ): ReadColor[] {
-  let result = medians
-    ? refineWarmReadsForFace(colors, medians, faceId)
-    : [...colors];
-  const guards = FACE_MISREAD_GUARDS[faceId];
-  if (!guards) return result;
-
-  for (const guard of guards) {
-    const hits = PERIPHERY_INDICES.filter((i) => result[i] === guard.suspect);
-    if (hits.length <= guard.maxPeriphery) continue;
-    for (let n = guard.maxPeriphery; n < hits.length; n++) {
-      result[hits[n]!] = '?';
-    }
-  }
-
-  return result;
+  return [...colors];
 }
 
 export function emptyColorCounts(): Record<StickerColor, number> {

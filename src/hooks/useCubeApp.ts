@@ -23,7 +23,7 @@ import {
   majorityVoteFaceColors,
   matchFaceToFacelet,
 } from '../lib/cube/moveColorProgress';
-import { identifyFaceFromCenter } from '../lib/cube/colors';
+import { identifyFaceFromCenter, getFaceCenterColor } from '../lib/cube/colors';
 import { getVisibleFaces } from '../lib/vision/visibleFaces';
 import {
   isLayerTurnDeformation,
@@ -37,7 +37,7 @@ import {
 import { detectWrongMoveFromColors } from '../lib/cube/detectWrongMove';
 import { createSolverWorker, type SolverResponse } from '../lib/cube/solverClient';
 import { emptyColorCounts, getCalibrationFeedback, isColorsReadable } from '../lib/vision/colorClassifier';
-import { formatImbalanceHint, isCubeColorBalanced, reconcileLiveScanFaces, hasUncertainCells, detectSuspiciousScanFaces, formatScanQualityHint, recoverSuspiciousFaces } from '../lib/vision/cubeColorReconcile';
+import { formatImbalanceHint, isCubeColorBalanced, hasUncertainCells } from '../lib/vision/cubeColorReconcile';
 import {
   COLOR_LEARN_ORDER,
   calibrateLearnedColor,
@@ -633,52 +633,19 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         const scannedRecord = scannedFacesForDisplay(snapshot.faces);
 
         try {
-          let reconciled = reconcileLiveScanFaces(snapshotFaces);
+          const solveMap = new Map<FaceId, StickerColor[]>();
+          for (const [faceId, colors] of snapshotFaces) {
+            const fixed = [...colors] as StickerColor[];
+            fixed[4] = getFaceCenterColor(faceId);
+            solveMap.set(faceId, fixed);
+          }
 
-          if (hasUncertainCells(reconciled)) {
+          if (hasUncertainCells(snapshotFaces)) {
             setState((s) => ({
               ...s,
               phase: 'error',
               scannedFaceColors: scannedRecord,
               error: 'Some stickers are still unclear. Re-scan in steadier light.',
-            }));
-            return;
-          }
-
-          let solveMap = new Map<FaceId, StickerColor[]>();
-          for (const [faceId, colors] of reconciled) {
-            solveMap.set(faceId, colors as StickerColor[]);
-          }
-
-          let qualityIssues = detectSuspiciousScanFaces(solveMap);
-          if (qualityIssues.length > 0) {
-            const recovered = reconcileLiveScanFaces(
-              recoverSuspiciousFaces(reconciled, qualityIssues),
-            );
-            if (!hasUncertainCells(recovered)) {
-              const retryMap = new Map<FaceId, StickerColor[]>();
-              for (const [faceId, colors] of recovered) {
-                retryMap.set(faceId, colors as StickerColor[]);
-              }
-              const retryIssues = detectSuspiciousScanFaces(retryMap);
-              if (retryIssues.length === 0) {
-                reconciled = recovered;
-                solveMap = retryMap;
-                qualityIssues = [];
-              }
-            }
-          }
-
-          // Suspicious local patterns (e.g. many whites on one face) are
-          // legal on a scrambled cube, so they only block when the color
-          // counts are actually impossible; otherwise the solver's full
-          // structure/solvability validation is the real gate.
-          if (qualityIssues.length > 0 && !isCubeColorBalanced(solveMap)) {
-            setState((s) => ({
-              ...s,
-              phase: 'error',
-              scannedFaceColors: scannedRecord,
-              error: formatScanQualityHint(qualityIssues),
             }));
             return;
           }

@@ -3,14 +3,14 @@ import type { FaceId, ReadColor } from '../../types';
 import { facesForDisplay, fallbackUncertainFromHistory } from './liveFaceScan';
 
 describe('scan storage vs display', () => {
-  it('does not re-apply face guards when rendering the scanned bar', () => {
+  it('shows stored colors without re-correction', () => {
     const stored = new Map<FaceId, ReadColor[]>([
       ['U', ['W', 'Y', 'W', 'Y', 'W', 'W', 'Y', 'W', 'Y']],
       ['F', ['W', 'W', 'W', 'W', 'G', 'G', 'G', 'G', 'G']],
     ]);
 
     const displayed = facesForDisplay(stored);
-    expect(displayed.get('U')!.filter((c) => c === 'Y').length).toBe(4);
+    expect(displayed.get('U')).toEqual(['W', 'Y', 'W', 'Y', 'W', 'W', 'Y', 'W', 'Y']);
     expect(displayed.get('F')!.filter((c) => c === 'W').length).toBe(4);
     expect(displayed.get('F')![4]).toBe('G');
   });
@@ -26,17 +26,12 @@ describe('scan storage vs display', () => {
     expect(filled[8]).toBe('G');
   });
 
-  it('infers remaining uncertain cells once all six faces are stored', () => {
+  it('does not mutate stored colors at display time', () => {
     const stored = new Map<FaceId, ReadColor[]>([
-      ['U', Array(9).fill('W') as ReadColor[]],
-      ['D', Array(9).fill('Y') as ReadColor[]],
-      ['F', Array(9).fill('G') as ReadColor[]],
-      ['B', Array(9).fill('B') as ReadColor[]],
-      ['R', Array(9).fill('R') as ReadColor[]],
-      ['L', ['O', 'O', 'O', 'O', 'O', 'O', 'O', 'O', '?'] as ReadColor[]],
+      ['B', ['Y', 'Y', 'Y', 'Y', 'B', 'Y', 'Y', 'Y', 'Y']],
     ]);
 
     const displayed = facesForDisplay(stored);
-    expect(displayed.get('L')![8]).toBe('O');
+    expect(displayed.get('B')!.filter((c) => c === 'Y').length).toBe(8);
   });
 });
