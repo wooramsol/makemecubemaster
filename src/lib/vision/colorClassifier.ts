@@ -1,4 +1,5 @@
 import type { FaceId, ReadColor, StickerColor } from '../../types';
+import { identifyFaceFromCenter } from '../cube/colors';
 import { getLearnedLabRefs, isColorsCalibrated } from './colorReference';
 import { isKnownColor } from './readColorUtils';
 import { prepareMediansForClassification } from './scanWhiteCalibration';
@@ -71,6 +72,37 @@ function labDistance(a: [number, number, number], b: [number, number, number]): 
   return Math.sqrt(dl * dl + da * da + db * db);
 }
 
+function redOrangeCalibrationGap(refs: Record<StickerColor, [number, number, number]>): number {
+  return labDistance(refs.R, refs.O);
+}
+
+/** Pick red vs orange using calibrated LAB refs (falls back to RGB heuristics). */
+export function pickRedOrOrange(
+  lab: [number, number, number],
+  refs: Record<StickerColor, [number, number, number]>,
+  rgb?: [number, number, number],
+): 'R' | 'O' {
+  const dR = labDistance(lab, refs.R);
+  const dO = labDistance(lab, refs.O);
+  const calGap = redOrangeCalibrationGap(refs);
+  const margin = Math.max(4, Math.min(12, calGap * 0.32));
+
+  if (dR + margin < dO) return 'R';
+  if (dO + margin < dR) return 'O';
+
+  if (rgb) {
+    const [r, g, b] = rgb;
+    if (g >= r * 0.72 && g > b) return 'O';
+    if (r > g + 10 && r > b + 5) return 'R';
+  }
+
+  return dO < dR ? 'O' : 'R';
+}
+
+function isWarmStickerRgb(r: number, g: number, b: number): boolean {
+  return r > 55 && r >= b - 8 && r + g > b + 35;
+}
+
 function classifyByLab(r: number, g: number, b: number): StickerColor {
   const lab = rgbToLab(r, g, b);
   const refs = labRefs();
@@ -101,9 +133,19 @@ function classifyByLab(r: number, g: number, b: number): StickerColor {
 
   const red = scored.find((s) => s.color === 'R')!;
   const orange = scored.find((s) => s.color === 'O')!;
-  if (best.color === 'R' || best.color === 'O') {
-    const roGap = Math.abs(red.dist - orange.dist);
-    if (roGap < 14) {
+  const dR = red.dist;
+  const dO = orange.dist;
+  const warmCandidate =
+    isWarmStickerRgb(r, g, b) &&
+    (best.color === 'R' ||
+      best.color === 'O' ||
+      Math.min(dR, dO) < best.dist + 16);
+
+  if (warmCandidate) {
+    if (isColorsCalibrated()) {
+      return pickRedOrOrange(lab, refs, [r, g, b]);
+    }
+    if (Math.abs(dR - dO) < 14) {
       if (g >= r * 0.72 && g > b) return 'O';
       if (r > g + 10 && r > b + 5) return 'R';
     }
@@ -188,6 +230,17 @@ function classifyCellRelative(r: number, g: number, b: number): ReadColor {
     if (yoTie) {
       if (r - g > 22) return '?';
       if (g >= r - 20) return 'Y';
+    }
+    const roTie =
+      (best.color === 'R' || best.color === 'O') &&
+      (second.color === 'R' || second.color === 'O');
+    if (roTie) {
+      if (isColorsCalibrated()) {
+        return pickRedOrOrange(rgbToLab(r, g, b), labRefs(), [r, g, b]);
+      }
+      if (g >= r * 0.72 && g > b) return 'O';
+      if (r > g + 10 && r > b + 5) return 'R';
+      return '?';
     }
     if (margin < CONFIDENCE_MARGIN * 0.35) return '?';
   }
@@ -378,7 +431,9 @@ export function medianCellMedians(
 
 const PERIPHERY_INDICES = [0, 1, 2, 3, 5, 6, 7, 8] as const;
 
-const RO_LAB_MARGIN = 10;
+function redOrangeMargin(refs: Record<StickerColor, [number, number, number]>): number {
+  return Math.max(6, Math.min(12, redOrangeCalibrationGap(refs) * 0.32));
+}
 
 /** Use learned LAB + face context to fix orange↔red misreads on R/L faces. */
 export function refineWarmReadsForFace(
@@ -390,42 +445,47 @@ export function refineWarmReadsForFace(
 
   const result = [...colors];
   const refs = labRefs();
+  const margin = redOrangeMargin(refs);
 
   for (const i of PERIPHERY_INDICES) {
     const read = result[i];
     if (read !== 'R' && read !== 'O') continue;
 
-    const [r, g, b] = medians[i]!;
-    const lab = rgbToLab(r, g, b);
-    const dR = labDistance(lab, refs.R);
-    const dO = labDistance(lab, refs.O);
+    const rgb = medians[i]!;
+    const lab = rgbToLab(...rgb);
+    const picked = pickRedOrOrange(lab, refs, rgb);
 
-    if (faceId === 'L' && read === 'R') {
-      if (dO + RO_LAB_MARGIN < dR) result[i] = 'O';
-      else if (dR + RO_LAB_MARGIN < dO) result[i] = 'R';
-      else if (g >= r * 0.72 && g > b) result[i] = 'O';
-      else if (r > g + 10) result[i] = 'R';
-      else result[i] = '?';
+    if (faceId === 'L') {
+      if (picked === 'O' || read === 'O') result[i] = 'O';
+      else if (labDistance(lab, refs.R) + margin < labDistance(lab, refs.O)) result[i] = 'R';
+      else result[i] = picked;
       continue;
     }
 
-    if (faceId === 'R' && read === 'O') {
-      if (dR + RO_LAB_MARGIN < dO) result[i] = 'R';
-      else if (dO + RO_LAB_MARGIN < dR) result[i] = 'O';
-      else if (r > g + 10) result[i] = 'R';
-      else if (g >= r * 0.72 && g > b) result[i] = 'O';
-      else result[i] = '?';
+    if (faceId === 'R') {
+      if (picked === 'R' || read === 'R') result[i] = 'R';
+      else if (labDistance(lab, refs.O) + margin < labDistance(lab, refs.R)) result[i] = 'O';
+      else result[i] = picked;
       continue;
     }
 
-    if (Math.abs(dR - dO) < RO_LAB_MARGIN) {
-      if (g >= r * 0.72 && g > b) result[i] = 'O';
-      else if (r > g + 10) result[i] = 'R';
-      else result[i] = '?';
-    }
+    result[i] = picked;
   }
 
   return result;
+}
+
+/** Refine R/O reads when the face centre identifies which sticker we are scanning. */
+export function refineFaceReads(
+  colors: ReadColor[],
+  medians: [number, number, number][],
+): ReadColor[] {
+  if (!isColorsCalibrated() || medians.length !== 9) return [...colors];
+  const center = colors[4];
+  if (!isKnownColor(center)) return [...colors];
+  const faceId = identifyFaceFromCenter(center);
+  if (!faceId) return [...colors];
+  return refineWarmReadsForFace(colors, medians, faceId);
 }
 
 export function sampleFaceCapture(
@@ -459,7 +519,7 @@ export function sampleFaceCapture(
     }
   }
 
-  return { colors, medians };
+  return { colors: refineFaceReads(colors, medians), medians };
 }
 
 export function sampleFaceColors(

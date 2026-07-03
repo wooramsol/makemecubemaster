@@ -1,5 +1,5 @@
 import type { Point2D, ReadColor } from '../../types';
-import { classifyFaceRelative, classifySticker } from './colorClassifier';
+import { classifyFaceRelative, classifySticker, refineFaceReads } from './colorClassifier';
 import { isColorsCalibrated } from './colorReference';
 import { prepareMediansForClassification } from './scanWhiteCalibration';
 
@@ -109,5 +109,6 @@ export function sampleColorsFromQuad(
     return classifyFaceRelative(adjusted);
   }
 
-  return medians.map(([r, g, b]) => classifySticker(r, g, b));
+  const colors = medians.map(([r, g, b]) => classifySticker(r, g, b));
+  return refineFaceReads(colors, medians);
 }
