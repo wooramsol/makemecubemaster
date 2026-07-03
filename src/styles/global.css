@@ -1689,6 +1689,9 @@ body,
   line-height: 1.3;
   color: rgba(255, 255, 255, 0.9);
   text-align: left;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
 }
 
 .live-scan-dock-count {
@@ -2443,7 +2446,7 @@ body,
 
   .live-scan-dock-hint,
   .live-scan-dock-count {
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .detection-status {
