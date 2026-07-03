@@ -180,9 +180,7 @@ body,
   --guide-size: min(68vw, 46vh);
   --guide-top: calc(50% - var(--guide-size) * 0.55);
   --guide-bottom: calc(50% + var(--guide-size) * 0.45);
-  --scan-panel-inset: 12px;
-  --scan-panel-width: calc(100% - 2 * var(--scan-panel-inset));
-  --scanned-bar-height: 78px;
+  --scanned-bar-height: 58px;
 }
 
 .camera-feed {
@@ -352,12 +350,12 @@ body,
 .scanned-faces-bar {
   position: absolute;
   top: calc(max(8px, env(safe-area-inset-top)) + var(--app-title-height) + 4px);
-  left: var(--scan-panel-inset);
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 30;
-  box-sizing: border-box;
-  width: var(--scan-panel-width);
-  max-width: var(--scan-panel-width);
-  padding: 8px 10px 10px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 8px 12px 10px;
   border-radius: 14px;
   background: rgba(0, 0, 0, 0.78);
   backdrop-filter: blur(12px);
@@ -386,37 +384,17 @@ body,
 
 .scanned-faces-bar-grid {
   display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 6px;
-  width: 100%;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
 
-.scanned-faces-bar-grid .face-grid-mini {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.scanned-faces-bar-grid .face-color-grid--mini {
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2px;
-  padding: 4px;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.scanned-faces-bar-grid .face-grid-mini-cell {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-  min-width: 0;
-}
-
-.scanned-faces-bar-grid .face-grid-mini-label {
-  font-size: 11px;
-  max-width: none;
-  margin-top: 3px;
+.scanned-faces-bar-grid::-webkit-scrollbar {
+  display: none;
 }
 
 .face-grid-mini--guide {
@@ -489,7 +467,7 @@ body,
 }
 
 .face-color-grid--mini {
-  grid-template-columns: repeat(3, 10px);
+  grid-template-columns: repeat(3, 11px);
   gap: 1px;
   padding: 2px;
   border-radius: 4px;
@@ -507,8 +485,8 @@ body,
 }
 
 .face-grid-mini-cell {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   border-radius: 2px;
   border: 1px solid rgba(0, 0, 0, 0.25);
 }
@@ -712,8 +690,6 @@ body,
   top: auto;
   left: auto;
   transform: none;
-  width: var(--scan-panel-width);
-  max-width: var(--scan-panel-width);
   margin: 0 auto 20px;
   flex-shrink: 0;
 }
@@ -1891,10 +1867,8 @@ body,
 }
 
 .scan-ui-panel.scan-ui-panel--dock {
-  left: var(--scan-panel-inset);
-  width: var(--scan-panel-width);
-  max-width: var(--scan-panel-width);
   min-width: 0;
+  max-width: none;
   padding: 10px 12px 8px;
   gap: 8px;
   transform: none;
@@ -1927,8 +1901,7 @@ body,
 }
 
 .scan-ui-panel--dock .scan-live-preview {
-  width: 100%;
-  max-width: none;
+  width: min(100%, 132px);
   margin: 0 auto;
 }
 
