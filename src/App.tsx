@@ -147,12 +147,15 @@ export default function App() {
               sample={state.colorLearnSample}
               ready={state.colorLearnReady}
               error={state.colorLearnError}
+              frameWidth={dimensions.width}
+              frameHeight={dimensions.height}
+              viewportWidth={viewportSize.width}
+              viewportHeight={viewportSize.height}
               onConfirm={confirmColorLearn}
             />
 
             <ScanReadyOverlay
               visible={state.phase === 'scanReady'}
-              feedback={state.detectionFeedback}
               savedColors={state.colorsCalibrated}
               frameWidth={dimensions.width}
               frameHeight={dimensions.height}

@@ -119,8 +119,17 @@ body,
 }
 
 .app-phase-bar-step--link {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  margin: 0;
   border: none;
-  font: inherit;
+  padding: 3px 7px;
+  font-size: 10px;
+  font-weight: 600;
+  font-family: inherit;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -743,7 +752,7 @@ body,
   pointer-events: none;
 }
 
-.scan-ready-in-guide {
+.guide-inset-panel {
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -753,14 +762,6 @@ body,
   padding: 12px;
   pointer-events: auto;
   text-align: center;
-}
-
-.scan-ready-hint {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: rgba(255, 255, 255, 0.88);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
 }
 
 .scan-ready-sub {
@@ -834,54 +835,43 @@ body,
 .color-learn-overlay {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 10;
   pointer-events: none;
 }
 
-.color-learn-panel {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: max(28px, env(safe-area-inset-bottom));
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  pointer-events: auto;
-  width: min(92vw, 280px);
-  text-align: center;
-  z-index: 10;
-}
-
-.color-learn-target {
-  font-size: 22px;
+.color-learn-prompt {
+  font-size: 15px;
   font-weight: 700;
-  margin-bottom: 2px;
+  line-height: 1.3;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
 }
 
 .color-learn-step {
-  font-size: 12px;
-  opacity: 0.7;
-  margin-bottom: 10px;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
 }
 
 .color-learn-swatch {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: 8px;
-  margin: 0 auto 10px;
   border: 1px solid rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
 }
 
 .color-learn-error {
-  margin-top: 8px;
   font-size: 11px;
   color: #fca5a5;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
 }
 
-.color-learn-panel .capture-button {
+.color-learn-in-guide .capture-button {
+  width: auto;
+  min-width: min(72%, 168px);
   margin-top: 0;
+  flex-shrink: 0;
 }
 
 .wb-panel {

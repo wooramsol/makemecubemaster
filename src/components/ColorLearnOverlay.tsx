@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { StickerColor } from '../types';
 import {
   COLOR_HEX,
@@ -6,6 +7,7 @@ import {
   type ColorLearnSample,
 } from '../lib/vision/colorReference';
 import { useConfirmKey } from '../hooks/useConfirmKey';
+import { getGuideOverlayRect, getPanelInsideGuideStyle } from '../lib/vision/guideOverlay';
 
 interface ColorLearnOverlayProps {
   visible: boolean;
@@ -13,7 +15,15 @@ interface ColorLearnOverlayProps {
   sample: ColorLearnSample | null;
   ready: boolean;
   error: string | null;
+  frameWidth: number;
+  frameHeight: number;
+  viewportWidth: number;
+  viewportHeight: number;
   onConfirm: () => void;
+}
+
+function scanPromptForColor(color: StickerColor): string {
+  return `Scan ${COLOR_LABELS[color].toLowerCase()}`;
 }
 
 export function ColorLearnOverlay({
@@ -22,18 +32,33 @@ export function ColorLearnOverlay({
   sample,
   ready,
   error,
+  frameWidth,
+  frameHeight,
+  viewportWidth,
+  viewportHeight,
   onConfirm,
 }: ColorLearnOverlayProps) {
   const target: StickerColor = COLOR_LEARN_ORDER[stepIndex] ?? 'R';
   useConfirmKey(onConfirm, visible && ready);
 
+  const panelStyle = useMemo(() => {
+    const guideRect = getGuideOverlayRect(
+      frameWidth,
+      frameHeight,
+      viewportWidth,
+      viewportHeight,
+    );
+    if (!guideRect) return undefined;
+    return getPanelInsideGuideStyle(guideRect);
+  }, [frameWidth, frameHeight, viewportWidth, viewportHeight]);
+
   if (!visible) return null;
 
   return (
     <div className="color-learn-overlay" aria-live="polite">
-      <div className="color-learn-panel">
-        <p className="color-learn-target" style={{ color: COLOR_HEX[target] }}>
-          {COLOR_LABELS[target]}
+      <div className="guide-inset-panel color-learn-in-guide" style={panelStyle}>
+        <p className="color-learn-prompt" style={{ color: COLOR_HEX[target] }}>
+          {scanPromptForColor(target)}
         </p>
         <p className="color-learn-step">
           {stepIndex + 1} / {COLOR_LEARN_ORDER.length}
