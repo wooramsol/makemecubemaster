@@ -14,6 +14,7 @@ import type { StickerColor } from '../../types';
 const CUBIE_SIZE = 0.94;
 const CUBIE_GAP = 1.02;
 const ANIM_MS = 480;
+const ORIENT_ANIM_MS = 420;
 const CUBE_HALF = CUBIE_GAP * 1.5;
 const ARROW_COLOR = 0xffe14d;
 const ARROW_WRONG_COLOR = 0xff5252;
@@ -36,6 +37,34 @@ function guideYawForHoldFace(holdFace: FaceId): number {
   if (holdFace === 'R') return -Math.PI / 2;
   if (holdFace === 'L') return Math.PI / 2;
   return 0;
+}
+
+function easeInOut(t: number): number {
+  return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+}
+
+/** Shortest-path angle interpolation (radians). */
+export function lerpAngle(a: number, b: number, t: number): number {
+  return a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
+}
+
+/** Target whole-cube euler for the solving guide hold pose. */
+export function getOrientEuler(move: Move): THREE.Euler {
+  const holdFace = getMoveHoldFace(move);
+  const layer = moveFace(move);
+  const baseYaw = guideYawForHoldFace(holdFace);
+
+  let pitch = 0;
+  let sideYaw = -0.32;
+  if (layer === 'D') {
+    pitch = -0.5;
+  } else if (layer !== 'U') {
+    const normal = new THREE.Vector3(...FACE_NORMALS[layer]);
+    normal.applyEuler(new THREE.Euler(0, baseYaw, 0));
+    sideYaw = normal.x >= 0 ? -0.45 : 0.45;
+  }
+
+  return new THREE.Euler(pitch, baseYaw + sideYaw, 0, 'XYZ');
 }
 
 interface CubieMesh {
@@ -271,22 +300,47 @@ export class SolveCubeRenderer {
    * hold face toward the camera, turning layer peeking into view.
    */
   orientForMove(move: Move): void {
-    const holdFace = getMoveHoldFace(move);
-    const layer = moveFace(move);
-    const baseYaw = guideYawForHoldFace(holdFace);
+    this.cubeRoot.rotation.copy(getOrientEuler(move));
+    this.renderFrame();
+  }
 
-    let pitch = 0;
-    let sideYaw = -0.32;
-    if (layer === 'D') {
-      pitch = -0.5;
-    } else if (layer !== 'U') {
-      const normal = new THREE.Vector3(...FACE_NORMALS[layer]);
-      normal.applyEuler(new THREE.Euler(0, baseYaw, 0));
-      sideYaw = normal.x >= 0 ? -0.45 : 0.45;
+  /** Smoothly rotate the whole cube to the next guide hold pose. */
+  animateOrientForMove(move: Move, durationMs = ORIENT_ANIM_MS): Promise<void> {
+    if (this.disposed || this.animating) {
+      this.orientForMove(move);
+      return Promise.resolve();
     }
 
-    this.cubeRoot.rotation.set(pitch, baseYaw + sideYaw, 0);
-    this.renderFrame();
+    const target = getOrientEuler(move);
+    const start = this.cubeRoot.rotation.clone();
+    const startMs = performance.now();
+    this.animating = true;
+
+    return new Promise((resolve) => {
+      const tick = (now: number) => {
+        if (this.disposed) {
+          this.animating = false;
+          resolve();
+          return;
+        }
+
+        const t = easeInOut(Math.min(1, (now - startMs) / durationMs));
+        this.cubeRoot.rotation.x = lerpAngle(start.x, target.x, t);
+        this.cubeRoot.rotation.y = lerpAngle(start.y, target.y, t);
+        this.cubeRoot.rotation.z = lerpAngle(start.z, target.z, t);
+        this.renderFrame();
+
+        if (t < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          this.cubeRoot.rotation.copy(target);
+          this.animating = false;
+          this.renderFrame();
+          resolve();
+        }
+      };
+      requestAnimationFrame(tick);
+    });
   }
 
   /** Draw (or clear) the rotation arrow + layer highlight for the next move. */

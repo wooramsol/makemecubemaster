@@ -69,13 +69,13 @@ export function SolvingCubeGuide({
     const prevIndex = playedIndexRef.current;
     playedIndexRef.current = currentIndex;
 
-    const finish = () => {
+    const finish = async () => {
       if (rendererRef.current !== renderer) return;
       if (renderer.getFacelet() !== facelet) {
         renderer.setFacelet(facelet);
       }
       if (currentMove) {
-        renderer.orientForMove(currentMove);
+        await renderer.animateOrientForMove(currentMove);
         renderer.setMoveArrow(currentMove, false);
       } else {
         renderer.setMoveArrow(null);
@@ -90,17 +90,15 @@ export function SolvingCubeGuide({
         if (rendererRef.current !== renderer) return;
         renderer.setMoveArrow(null);
         for (const move of completed) {
-          renderer.orientForMove(move);
+          await renderer.animateOrientForMove(move);
           await renderer.animateMove(move);
         }
-        finish();
+        await finish();
       });
       return;
     }
 
-    queueRef.current = queueRef.current.then(() => {
-      finish();
-    });
+    queueRef.current = queueRef.current.then(() => finish());
   }, [facelet, moves, currentIndex]);
 
   useEffect(() => {

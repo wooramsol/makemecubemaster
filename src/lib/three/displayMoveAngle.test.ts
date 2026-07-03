@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import Cube from 'cubejs';
 import type { Move } from '../../types';
 import { MOVE_AXES, moveFace } from '../cube/moves';
-import { displayMoveAngle } from './solveCubeRenderer';
+import { displayMoveAngle, lerpAngle } from './solveCubeRenderer';
 import { cubiesFromFacelet, solvedFacelet } from '../cube/faceletColors';
 
 /**
@@ -89,4 +89,11 @@ describe('displayMoveAngle', () => {
       }
     });
   }
+});
+
+describe('lerpAngle', () => {
+  it('takes the shortest path across the ±π wrap', () => {
+    const mid = lerpAngle(0.1, 2 * Math.PI - 0.1, 0.5);
+    expect(Math.abs(mid)).toBeLessThan(0.05);
+  });
 });
