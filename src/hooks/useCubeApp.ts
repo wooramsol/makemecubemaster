@@ -39,7 +39,7 @@ import {
 import { detectWrongMoveFromColors } from '../lib/cube/detectWrongMove';
 import { createSolverWorker, type SolverResponse } from '../lib/cube/solverClient';
 import { emptyColorCounts, getCalibrationFeedback, isColorsReadable } from '../lib/vision/colorClassifier';
-import { formatColourMismatchError, isCubeColorBalanced, hasUncertainCells, solveMapFromScannedRecord } from '../lib/vision/cubeColorReconcile';
+import { formatColourMismatchError, formatArrangementFailureError, isCubeColorBalanced, hasUncertainCells, reconcileLiveScanFaces, solveMapFromScannedRecord } from '../lib/vision/cubeColorReconcile';
 import {
   COLOR_LEARN_ORDER,
   calibrateLearnedColor,
@@ -487,7 +487,9 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
             const error =
               solveMap && !isCubeColorBalanced(solveMap)
                 ? formatColourMismatchError(solveMap)
-                : msg.message;
+                : solveMap
+                  ? formatArrangementFailureError(solveMap)
+                  : msg.message;
             return {
               ...s,
               phase: 'error',
@@ -689,16 +691,17 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
           solveTriggeredRef.current = true;
           const snapshotFaces = canonicalizeScannedFaces(cloneFaceColorsMap(snapshot.faces));
           const scannedRecord = scannedFacesForDisplay(snapshot.faces);
+          const reconciledFaces = reconcileLiveScanFaces(snapshotFaces);
 
           try {
             const solveMap = new Map<FaceId, StickerColor[]>();
-            for (const [faceId, colors] of snapshotFaces) {
-              const fixed = [...colors] as StickerColor[];
+            for (const [faceId, colors] of reconciledFaces) {
+              const fixed = [...toStickerColors(colors)] as StickerColor[];
               fixed[4] = getFaceCenterColor(faceId);
               solveMap.set(faceId, fixed);
             }
 
-            if (hasUncertainCells(snapshotFaces)) {
+            if (hasUncertainCells(reconciledFaces)) {
               setState((s) => ({
                 ...s,
                 phase: 'error',

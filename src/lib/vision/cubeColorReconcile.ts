@@ -834,6 +834,15 @@ export function formatColourMismatchError(faces: Map<FaceId, StickerColor[]>): s
   return counts ? `Colour mismatch (${counts}).` : 'Colour mismatch.';
 }
 
+/** Balanced counts but solver could not assemble a valid cube — suggest re-scans. */
+export function formatArrangementFailureError(faces: Map<FaceId, StickerColor[]>): string {
+  const suggested = suggestRescanFaces(faces);
+  if (suggested.length > 0) {
+    return `Could not build a valid cube from the scan. Re-scan ${formatRescanFaceLabels(suggested)} in the palette.`;
+  }
+  return 'Could not build a valid cube from the scan. Colours were likely misread.';
+}
+
 export function solveMapFromScannedRecord(
   record: Partial<Record<FaceId, ReadColor[]>>,
 ): Map<FaceId, StickerColor[]> | null {

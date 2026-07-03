@@ -6,6 +6,7 @@ import {
   getStickerImbalance,
   suggestRescanFaces,
   formatColourMismatchError,
+  isCubeColorBalanced,
 } from './cubeColorReconcile';
 
 describe('scan reconcile helpers', () => {
@@ -52,5 +53,27 @@ describe('scan reconcile helpers', () => {
     expect(suggested).toEqual(['D']);
     expect(formatColourMismatchError(faces)).toContain('Y face');
     expect(formatColourMismatchError(faces)).toContain('palette');
+  });
+
+  it('rebalances G/B and O/Y misreads before solve', () => {
+    const faces = new Map<FaceId, StickerColor[]>([
+      ['U', ['R', 'W', 'R', 'O', 'W', 'G', 'O', 'Y', 'G']],
+      ['F', ['B', 'Y', 'B', 'G', 'G', 'O', 'R', 'B', 'B']],
+      ['R', ['G', 'B', 'R', 'R', 'R', 'B', 'Y', 'W', 'Y']],
+      ['B', ['G', 'Y', 'W', 'W', 'B', 'W', 'G', 'O', 'O']],
+      ['L', ['B', 'G', 'G', 'B', 'O', 'Y', 'R', 'R', 'Y']],
+      ['D', ['B', 'R', 'G', 'O', 'Y', 'O', 'W', 'W', 'W']],
+    ]);
+
+    expect(isCubeColorBalanced(faces)).toBe(false);
+    expect(getStickerImbalance(faces).G).toBe(1);
+    expect(getStickerImbalance(faces).B).toBe(1);
+
+    const reconciled = reconcileLiveScanFaces(faces) as Map<FaceId, StickerColor[]>;
+    expect(isCubeColorBalanced(reconciled)).toBe(true);
+    expect(getStickerImbalance(reconciled).G).toBe(0);
+    expect(getStickerImbalance(reconciled).B).toBe(0);
+    expect(getStickerImbalance(reconciled).O).toBe(0);
+    expect(getStickerImbalance(reconciled).Y).toBe(0);
   });
 });
