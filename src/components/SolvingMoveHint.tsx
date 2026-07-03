@@ -11,9 +11,9 @@ const AUTO_PLAY_STORAGE_KEY = 'makemecubemaster-solution-autoplay';
 function loadAutoPlayEnabled(): boolean {
   try {
     const stored = localStorage.getItem(AUTO_PLAY_STORAGE_KEY);
-    return stored === null ? true : stored === 'true';
+    return stored === null ? false : stored === 'true';
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -109,35 +109,33 @@ export function SolvingMoveHint({
               <span className="solving-move-hint-step-total">{totalSteps}</span>
             </div>
             {(onPrev || onNext) && (
-              <div className="solving-move-hint-controls">
-                <button
-                  type="button"
-                  className={`solving-move-hint-autoplay${autoPlay ? ' solving-move-hint-autoplay--on' : ''}`}
-                  onClick={toggleAutoPlay}
-                  aria-pressed={autoPlay}
-                >
-                  Auto-play {autoPlay ? 'on' : 'off'}
-                </button>
-                <div className="solving-move-hint-nav">
-                  {onPrev && (
-                    <button
-                      type="button"
-                      className="solving-move-hint-prev"
-                      onClick={onPrev}
-                      disabled={!canGoPrev}
-                    >
-                      Prev
-                    </button>
-                  )}
-                  {onNext && (
-                    <button type="button" className="solving-move-hint-next" onClick={onNext}>
-                      Next
-                    </button>
-                  )}
-                </div>
+              <div className="solving-move-hint-nav">
+                {onPrev && (
+                  <button
+                    type="button"
+                    className="solving-move-hint-prev"
+                    onClick={onPrev}
+                    disabled={!canGoPrev}
+                  >
+                    Prev
+                  </button>
+                )}
+                {onNext && (
+                  <button type="button" className="solving-move-hint-next" onClick={onNext}>
+                    Next
+                  </button>
+                )}
               </div>
             )}
           </div>
+          <button
+            type="button"
+            className={`solving-move-hint-autoplay${autoPlay ? ' solving-move-hint-autoplay--on' : ''}`}
+            onClick={toggleAutoPlay}
+            aria-pressed={autoPlay}
+          >
+            Auto-play {autoPlay ? 'on' : 'off'}
+          </button>
         </div>
 
         <div className="solving-move-hint-stage">

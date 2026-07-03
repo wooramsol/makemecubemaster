@@ -1475,20 +1475,12 @@ body,
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-.solving-move-hint-controls {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
+  flex-shrink: 0;
 }
 
 .solving-move-hint-autoplay {
   pointer-events: auto;
-  flex-shrink: 0;
+  align-self: flex-start;
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 999px;
   min-height: var(--touch-target-min);
@@ -2533,15 +2525,8 @@ body,
   }
 
   .solving-move-hint--compact .solving-move-hint-nav {
-    flex: 1;
     justify-content: flex-end;
     gap: 8px;
-  }
-
-  .solving-move-hint--compact .solving-move-hint-controls {
-    flex: 1;
-    flex-wrap: wrap;
-    gap: 6px;
   }
 
   .solving-move-hint--compact .solving-move-hint-autoplay {
