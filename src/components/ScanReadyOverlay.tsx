@@ -48,7 +48,7 @@ export function ScanReadyOverlay({
         {savedColors && (
           <p className="scan-ready-sub">Using saved colour calibration</p>
         )}
-        <p className="scan-ready-sub">Scan faces in net order — top, row left to right, bottom</p>
+        <p className="scan-ready-sub">Scan in order: W → G → R → B → O → Y (left row, then top & bottom)</p>
         <button type="button" className="capture-button capture-button--primary" onClick={onStart}>
           Start scan
         </button>

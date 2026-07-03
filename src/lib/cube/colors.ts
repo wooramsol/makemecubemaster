@@ -52,12 +52,12 @@ export function getFaceLabel(faceId: FaceId): string {
 export function getFaceScanHint(faceId: FaceId): string {
   const n = FACE_NUMBER[faceId];
   const netHint = {
-    U: 'white center — top of the net',
-    F: 'green center — center-left of the net',
-    R: 'red center — center of the net',
-    B: 'blue center — hinge on the right',
-    L: 'orange center — far left of the net',
-    D: 'yellow center — bottom of the net',
+    U: 'white center — ① left of the net',
+    F: 'green center — ② center-left',
+    R: 'red center — ③ center',
+    B: 'blue center — ④ right',
+    L: 'orange center — ⑤ top',
+    D: 'yellow center — ⑥ bottom',
   }[faceId];
   return `Face ${n} — ${netHint}`;
 }
