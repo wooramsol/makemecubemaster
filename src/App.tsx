@@ -102,17 +102,6 @@ export default function App() {
     state.phase === 'computing' ||
     (hasError && Object.keys(state.scannedFaceColors).length > 0);
 
-  const liveFaceColors = useMemo(
-    () => ({
-      ...state.solvingFeedback.visibleFaceColors,
-      ...state.solvingFeedback.stableVisibleFaceColors,
-    }),
-    [
-      state.solvingFeedback.visibleFaceColors,
-      state.solvingFeedback.stableVisibleFaceColors,
-    ],
-  );
-
   const overlayWidth = cameraBox.width || viewportSize.width;
   const overlayHeight = cameraBox.height || viewportSize.height;
 
@@ -201,7 +190,7 @@ export default function App() {
               pose={state.currentPose}
               move={currentMove}
               rotationProgress={state.solvingFeedback.rotationProgress}
-              liveFaceColors={liveFaceColors}
+              liveFaceColors={{}}
               scannedFaceColors={solvingFaceColors}
               frameWidth={dimensions.width}
               frameHeight={dimensions.height}

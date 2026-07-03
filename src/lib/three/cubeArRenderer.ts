@@ -108,9 +108,15 @@ export class CubeARRenderer {
     scannedFallback: Partial<Record<FaceId, StickerColor[]>>,
   ): void {
     if (this.mode === 'guide') return;
+
+    // Solving guide uses the scanned cube state only — live reads fluctuate
+    // with lighting/pose and must not repaint stickers mid-step.
     const merged: Partial<Record<FaceId, StickerColor[]>> = { ...scannedFallback };
-    for (const [faceId, colors] of Object.entries(liveByFace) as [FaceId, StickerColor[]][]) {
-      if (colors.length === 9) merged[faceId] = colors;
+
+    if (this.mode !== 'solving') {
+      for (const [faceId, colors] of Object.entries(liveByFace) as [FaceId, StickerColor[]][]) {
+        if (colors.length === 9) merged[faceId] = colors;
+      }
     }
     const key = JSON.stringify(merged);
     if (key === this.faceColorsKey) return;
