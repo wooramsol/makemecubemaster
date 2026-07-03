@@ -512,7 +512,7 @@ export function sampleFaceCapture(
     }
   }
 
-  return { colors, medians };
+  return { colors: deferRedOrangeInReads(colors), medians };
 }
 
 export function sampleFaceColors(
@@ -521,15 +521,6 @@ export function sampleFaceColors(
   height: number,
 ): ReadColor[] {
   return sampleFaceCapture(ctx, width, height).colors;
-}
-
-/** Store camera reads as-is — face-aware capping removed. */
-export function applyFaceAwareReads(
-  colors: ReadColor[],
-  _faceId?: FaceId,
-  _medians?: [number, number, number][],
-): ReadColor[] {
-  return [...colors];
 }
 
 export function emptyColorCounts(): Record<StickerColor, number> {

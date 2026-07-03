@@ -5,14 +5,8 @@ import {
   inferUncertainCells,
   getStickerImbalance,
 } from './cubeColorReconcile';
-import { applyFaceAwareReads } from './colorClassifier';
 
-describe('scan auto-correction removed', () => {
-  it('applyFaceAwareReads returns colors unchanged', () => {
-    const colors = ['Y', 'Y', 'Y', 'Y', 'B', 'Y', 'Y', 'Y', 'Y'] as const;
-    expect(applyFaceAwareReads([...colors], 'B')).toEqual([...colors]);
-  });
-
+describe('scan reconcile helpers', () => {
   it('reconcileLiveScanFaces can still infer ? cells for solver prep', () => {
     const faces = new Map<FaceId, StickerColor[]>([
       ['U', Array(9).fill('W') as StickerColor[]],

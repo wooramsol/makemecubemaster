@@ -168,6 +168,7 @@ export class SolveCubeRenderer {
   private disposed = false;
   private guideMove: Move | null = null;
   private guideWrong = false;
+  private celebrationQuat = new THREE.Quaternion();
 
   constructor(canvas: HTMLCanvasElement, options: { antialias?: boolean } = {}) {
     this.scene.background = null;
@@ -206,9 +207,9 @@ export class SolveCubeRenderer {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Supersample celebration — sharp stickers without enlarging layout. */
+  /** Celebration render quality — capped for performance. */
   refreshCelebrationQuality(): void {
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio * 2, 4));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   }
 
   setFacelet(facelet: string): void {
@@ -321,10 +322,11 @@ export class SolveCubeRenderer {
     this.renderFrame();
   }
 
-  /** Same framing as the guide, with supersampled rendering for sharp stickers. */
+  /** Closer camera for the solved celebration screen. */
   setCelebrationView(): void {
-    this.camera.position.set(0, 2.4, 9.6);
-    this.camera.fov = 42;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.camera.position.set(0, 1.5, 6.8);
+    this.camera.fov = 34;
     this.camera.lookAt(0, 0, 0);
     this.camera.updateProjectionMatrix();
     this.renderFrame();
@@ -479,24 +481,41 @@ export class SolveCubeRenderer {
     this.rafId = requestAnimationFrame(spin);
   }
 
-  /** Static solved view — gentle spin only; screen bounce is handled in CSS. */
+  /** Centered solved cube — gentle tumble at 30fps. */
   startCelebrationAnim(): void {
     this.setCelebrationView();
     this.cubeRoot.rotation.set(0.38, 0.75, 0.08);
     this.cubeRoot.scale.setScalar(1);
-    this.renderFrame();
+    this.celebrationQuat.setFromEuler(this.cubeRoot.rotation);
 
-    const spin = () => {
+    const tumbleAxis = new THREE.Vector3();
+    const deltaQuat = new THREE.Quaternion();
+    let lastFrameMs = 0;
+    const frameIntervalMs = 1000 / 30;
+
+    const animate = (now: number) => {
       if (this.disposed) return;
-      if (!this.animating) {
-        this.cubeRoot.rotation.y += 0.006;
+      if (!this.animating && now - lastFrameMs >= frameIntervalMs) {
+        lastFrameMs = now;
+        const t = now * 0.001;
+        tumbleAxis
+          .set(
+            Math.sin(t * 0.71) * 0.55 + 0.25,
+            Math.cos(t * 0.53) * 0.45 + 0.55,
+            Math.sin(t * 0.43) * 0.5 + 0.35,
+          )
+          .normalize();
+        deltaQuat.setFromAxisAngle(tumbleAxis, 0.017);
+        this.celebrationQuat.multiply(deltaQuat);
+        this.cubeRoot.quaternion.copy(this.celebrationQuat);
+        this.cubeRoot.scale.setScalar(1 + 0.05 * Math.sin(t * 2.2));
         this.renderFrame();
       }
-      this.rafId = requestAnimationFrame(spin);
+      this.rafId = requestAnimationFrame(animate);
     };
 
     cancelAnimationFrame(this.rafId);
-    this.rafId = requestAnimationFrame(spin);
+    this.rafId = requestAnimationFrame(animate);
   }
 
   stopIdleSpin(): void {
