@@ -162,6 +162,18 @@ export function getSolvingMoveHintPanelStyle(
   return getCenterRightPanelStyle(viewportWidth, viewportHeight);
 }
 
+/** Live-scan preview panel beside the guide — smaller on phones to avoid overlap. */
+export function getLiveScanPanelStyle(
+  guideRect: GuideOverlayRect,
+  viewportWidth: number,
+  viewportHeight: number,
+): ReturnType<typeof getPanelBesideGuideStyle> {
+  if (isCompactViewport(viewportWidth)) {
+    return getPanelBesideGuideStyle(guideRect, viewportWidth, viewportHeight, 108, 14, 88, 0.28);
+  }
+  return getPanelBesideGuideStyle(guideRect, viewportWidth, viewportHeight, 200, 10, 148, 0.36);
+}
+
 /** Place a side panel to the right of the guide frame, vertically centered in viewport. */
 export function getPanelBesideGuideStyle(
   guideRect: GuideOverlayRect,
@@ -169,8 +181,10 @@ export function getPanelBesideGuideStyle(
   viewportHeight: number,
   panelMaxWidth = 168,
   gap = 10,
+  minWidth = 148,
+  widthRatio = 0.36,
 ): { left: string; top: string; transform: string; maxWidth: string } {
-  const width = Math.min(panelMaxWidth, Math.max(148, viewportWidth * 0.36));
+  const width = Math.min(panelMaxWidth, Math.max(minWidth, viewportWidth * widthRatio));
   const left = Math.min(guideRect.left + guideRect.width + gap, viewportWidth - width - 8);
   const panelHeight = 200;
   const idealTop = guideRect.top + guideRect.height / 2;

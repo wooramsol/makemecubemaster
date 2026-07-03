@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { DetectionFeedback, FaceId, ReadColor } from '../types';
-import { getGuideOverlayRect, getPanelBesideGuideStyle } from '../lib/vision/guideOverlay';
+import { getGuideOverlayRect, getLiveScanPanelStyle } from '../lib/vision/guideOverlay';
 import { FaceColorGrid } from './FaceColorGrid';
 
 interface DetectionOverlayProps {
@@ -48,7 +48,7 @@ export function DetectionOverlay({
       viewportHeight,
     );
     if (!guideRect || !viewportWidth) return undefined;
-    return getPanelBesideGuideStyle(guideRect, viewportWidth, viewportHeight, 200);
+    return getLiveScanPanelStyle(guideRect, viewportWidth, viewportHeight);
   }, [frameWidth, frameHeight, viewportWidth, viewportHeight]);
 
   if (!visible) return null;

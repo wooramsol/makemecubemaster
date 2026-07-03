@@ -1447,6 +1447,8 @@ body,
   display: block;
   width: 100%;
   min-width: 0;
+  margin: 0 0 6px;
+  text-align: center;
   font-size: clamp(14px, 4vw, 18px);
   font-weight: 800;
   color: #facc15;
@@ -1487,16 +1489,6 @@ body,
   position: relative;
   width: 100%;
   padding: 0 0 6px;
-}
-
-.solving-move-hint-angle {
-  margin: 0 0 6px;
-  text-align: center;
-  font-size: clamp(18px, 5vw, 22px);
-  font-weight: 800;
-  color: #facc15;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
 }
 
 .selfie-cube-guide {
@@ -2390,6 +2382,23 @@ body,
     font-size: 15px;
   }
 
+  .scan-ui-panel.scan-ui-panel--live {
+    max-width: min(30vw, 108px);
+    min-width: 88px;
+    padding: 6px 6px 5px;
+    gap: 6px;
+  }
+
+  .scan-live-preview .face-color-grid--overlay {
+    gap: 2px;
+    padding: 3px;
+  }
+
+  .detection-status {
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
   .solving-move-hint {
     width: calc(100% - 16px) !important;
   }
@@ -2397,6 +2406,10 @@ body,
   .solving-move-hint-card {
     pointer-events: auto;
     padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+  }
+
+  .solving-move-hint--compact .solving-move-hint-header {
+    margin-bottom: 4px;
   }
 
   .solving-move-hint--compact .solving-move-hint-nav {
@@ -2414,11 +2427,11 @@ body,
   }
 
   .solving-move-hint--compact .solving-cube-guide {
-    height: 168px;
+    height: var(--solving-cube-height, 33vh);
   }
 
-  .solving-move-hint-angle {
-    font-size: 20px;
+  .solving-move-hint-stage .solving-move-hint-move {
+    font-size: 18px;
     margin-bottom: 4px;
   }
 

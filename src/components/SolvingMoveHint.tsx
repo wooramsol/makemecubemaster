@@ -1,9 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import type { Move } from '../types';
 import { getMoveAngleLabel } from '../lib/cube/moveRotationDisplay';
 import { getSolvingMoveHintPanelStyle, isCompactViewport } from '../lib/vision/guideOverlay';
 import { useConfirmKey } from '../hooks/useConfirmKey';
-import { KeyboardHint } from './KeyboardHint';
 import { SolvingCubeGuide } from './SolvingCubeGuide';
 
 interface SolvingMoveHintProps {
@@ -43,8 +42,13 @@ export function SolvingMoveHint({
 
   const panelStyle = useMemo(() => {
     if (!viewportWidth || !viewportHeight) return undefined;
-    return getSolvingMoveHintPanelStyle(viewportWidth, viewportHeight);
-  }, [viewportWidth, viewportHeight]);
+    const base = getSolvingMoveHintPanelStyle(viewportWidth, viewportHeight);
+    if (!compact) return base;
+    return {
+      ...base,
+      '--solving-cube-height': `${Math.round(viewportHeight / 3)}px`,
+    } as CSSProperties;
+  }, [viewportWidth, viewportHeight, compact]);
 
   useConfirmKey(onNext ?? (() => undefined), visible && Boolean(onNext));
 
@@ -86,12 +90,11 @@ export function SolvingMoveHint({
               </div>
             )}
           </div>
-          <span className="solving-move-hint-move">{move}</span>
         </div>
 
         <div className="solving-move-hint-stage">
-          <p className="solving-move-hint-angle" aria-label={`Rotate ${angleLabel}`}>
-            {angleLabel}
+          <p className="solving-move-hint-move" aria-label={`${move} ${angleLabel}`}>
+            {move} {angleLabel}
           </p>
           <SolvingCubeGuide
             facelet={facelet}
@@ -103,9 +106,6 @@ export function SolvingMoveHint({
 
         {wrong && (
           <p className="solving-move-hint-status">Wrong turn — need {move}</p>
-        )}
-        {onNext && (
-          <KeyboardHint action="go to the next move" tapAction="continue" className="solving-move-hint-tap" />
         )}
       </div>
     </div>
