@@ -162,7 +162,14 @@ export function getSolvingMoveHintPanelStyle(
   return getCenterRightPanelStyle(viewportWidth, viewportHeight);
 }
 
-/** Live-scan preview panel — docked below the guide on all viewports. */
+/** Live-scan dock top — width comes from CSS (--scan-panel-width). */
+export function getLiveScanDockTopStyle(guideRect: GuideOverlayRect): { top: string } {
+  return {
+    top: `${guideRect.top + guideRect.height + 12}px`,
+  };
+}
+
+/** @deprecated Use getLiveScanDockTopStyle; width is fixed in CSS. */
 export function getLiveScanPanelStyle(
   guideRect: GuideOverlayRect,
   viewportWidth: number,

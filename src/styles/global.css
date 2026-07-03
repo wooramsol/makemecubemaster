@@ -180,7 +180,9 @@ body,
   --guide-size: min(68vw, 46vh);
   --guide-top: calc(50% - var(--guide-size) * 0.55);
   --guide-bottom: calc(50% + var(--guide-size) * 0.45);
-  --scanned-bar-height: 132px;
+  --scan-panel-inset: 12px;
+  --scan-panel-width: calc(100% - 2 * var(--scan-panel-inset));
+  --scanned-bar-height: 78px;
 }
 
 .camera-feed {
@@ -350,12 +352,11 @@ body,
 .scanned-faces-bar {
   position: absolute;
   top: calc(max(8px, env(safe-area-inset-top)) + var(--app-title-height) + 4px);
-  left: 50%;
-  transform: translateX(-50%);
+  left: var(--scan-panel-inset);
   z-index: 30;
   box-sizing: border-box;
-  width: max-content;
-  max-width: calc(100% - 20px);
+  width: var(--scan-panel-width);
+  max-width: var(--scan-panel-width);
   padding: 8px 10px 10px;
   border-radius: 14px;
   background: rgba(0, 0, 0, 0.78);
@@ -384,15 +385,17 @@ body,
 }
 
 .scanned-faces-bar-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(2, auto);
-  gap: 8px 10px;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
   width: 100%;
 }
 
 .scanned-faces-bar-grid .face-grid-mini {
-  width: 100%;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .scanned-faces-bar-grid .face-color-grid--mini {
@@ -411,9 +414,9 @@ body,
 }
 
 .scanned-faces-bar-grid .face-grid-mini-label {
-  font-size: 10px;
+  font-size: 11px;
   max-width: none;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .face-grid-mini--guide {
@@ -709,6 +712,8 @@ body,
   top: auto;
   left: auto;
   transform: none;
+  width: var(--scan-panel-width);
+  max-width: var(--scan-panel-width);
   margin: 0 auto 20px;
   flex-shrink: 0;
 }
@@ -1886,10 +1891,13 @@ body,
 }
 
 .scan-ui-panel.scan-ui-panel--dock {
+  left: var(--scan-panel-inset);
+  width: var(--scan-panel-width);
+  max-width: var(--scan-panel-width);
   min-width: 0;
-  max-width: none;
   padding: 10px 12px 8px;
   gap: 8px;
+  transform: none;
 }
 
 .live-scan-dock-meta {
@@ -1919,7 +1927,8 @@ body,
 }
 
 .scan-ui-panel--dock .scan-live-preview {
-  width: min(100%, 132px);
+  width: 100%;
+  max-width: none;
   margin: 0 auto;
 }
 
@@ -2635,16 +2644,6 @@ body,
 
   .scanned-faces-bar-title {
     font-size: 11px;
-  }
-
-  .scanned-faces-bar {
-    max-width: calc(100% - 8px);
-    padding: 5px 8px 7px;
-  }
-
-  .face-grid-mini-label {
-    font-size: 8px;
-    max-width: 34px;
   }
 
   .calibration-overlay {

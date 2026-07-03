@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { DetectionFeedback, FaceId, ReadColor } from '../types';
 import { FACE_COLOR_NAME } from '../lib/cube/colors';
 import { getNextScanFace, getScanStepHint } from '../lib/cube/scanNet';
-import { getGuideOverlayRect, getLiveScanPanelStyle } from '../lib/vision/guideOverlay';
+import { getGuideOverlayRect, getLiveScanDockTopStyle } from '../lib/vision/guideOverlay';
 import { FaceColorGrid } from './FaceColorGrid';
 
 interface DetectionOverlayProps {
@@ -81,7 +81,7 @@ export function DetectionOverlay({
       viewportHeight,
     );
     if (!guideRect || !viewportWidth) return undefined;
-    return getLiveScanPanelStyle(guideRect, viewportWidth, viewportHeight);
+    return getLiveScanDockTopStyle(guideRect);
   }, [frameWidth, frameHeight, viewportWidth, viewportHeight]);
 
   if (!visible) return null;
