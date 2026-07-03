@@ -1,7 +1,6 @@
 import type { AppPhase, FaceId } from '../types';
-import { getNetScanHint } from '../lib/cube/scanNet';
-import { getNextScanFace } from '../lib/cube/scanNet';
-import { FACE_CENTER_LABEL } from './ScannedFacesBar';
+import { FACE_COLOR_NAME } from '../lib/cube/colors';
+import { getNextScanFace, getScanStepHint } from '../lib/cube/scanNet';
 
 interface LiveScanOverlayProps {
   phase: AppPhase;
@@ -19,7 +18,7 @@ export function LiveScanOverlay({
   if (phase !== 'liveScan') return null;
 
   const targetFace = rescanTargetFace ?? getNextScanFace(knownFaces);
-  const targetLabel = targetFace ? FACE_CENTER_LABEL[targetFace] : null;
+  const targetLabel = targetFace ? FACE_COLOR_NAME[targetFace] : null;
 
   return (
     <div className="calibration-overlay live-scan-overlay">
@@ -35,7 +34,7 @@ export function LiveScanOverlay({
             </>
           ) : (
             <>
-              Scan <strong>{targetLabel}</strong> · {getNetScanHint(targetFace)}
+              Scan <strong>{targetLabel}</strong> · {getScanStepHint(targetFace)}
             </>
           )}
         </p>

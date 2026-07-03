@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { getNextScanFace, SCAN_NET_SLOTS } from './scanNet';
+import { CALIBRATION_ORDER } from './colors';
+import { getNextScanFace, getScanStepHint } from './scanNet';
 
 describe('scanNet', () => {
-  it('defines six slots in a T-shaped net', () => {
-    expect(SCAN_NET_SLOTS).toHaveLength(6);
-    expect(SCAN_NET_SLOTS.map((slot) => slot.faceId)).toEqual(['U', 'R', 'D', 'L', 'F', 'B']);
+  it('uses W R Y O G B scan order', () => {
+    expect(CALIBRATION_ORDER).toEqual(['U', 'R', 'D', 'L', 'F', 'B']);
   });
 
   it('returns the next face in W R Y O G B order', () => {
@@ -12,5 +12,10 @@ describe('scanNet', () => {
     expect(getNextScanFace(['U'])).toBe('R');
     expect(getNextScanFace(['U', 'R', 'D'])).toBe('L');
     expect(getNextScanFace(['U', 'R', 'D', 'L', 'F', 'B'])).toBeNull();
+  });
+
+  it('formats step hints', () => {
+    expect(getScanStepHint('U')).toBe('1 of 6');
+    expect(getScanStepHint('B')).toBe('6 of 6');
   });
 });

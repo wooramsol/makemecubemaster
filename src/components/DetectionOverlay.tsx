@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import type { DetectionFeedback, FaceId, ReadColor } from '../types';
-import { getNetScanHint, getNextScanFace } from '../lib/cube/scanNet';
+import { FACE_COLOR_NAME } from '../lib/cube/colors';
+import { getNextScanFace, getScanStepHint } from '../lib/cube/scanNet';
 import { getGuideOverlayRect, getLiveScanPanelStyle, isCompactViewport } from '../lib/vision/guideOverlay';
 import { FaceColorGrid } from './FaceColorGrid';
-import { FACE_CENTER_LABEL } from './ScannedFacesBar';
 
 interface DetectionOverlayProps {
   feedback: DetectionFeedback;
@@ -30,13 +30,13 @@ function statusLabel(
   }
   if (feedback.status === 'searching') {
     return targetFace
-      ? `Align ${FACE_CENTER_LABEL[targetFace]} in frame`
+      ? `Align ${FACE_COLOR_NAME[targetFace]} in frame`
       : 'Align face in frame';
   }
   if (feedback.status === 'rotate') {
     return targetFace
-      ? `Show ${FACE_CENTER_LABEL[targetFace]} · ${getNetScanHint(targetFace)}`
-      : 'Show the next face in the net';
+      ? `Show ${FACE_COLOR_NAME[targetFace]} · ${getScanStepHint(targetFace)}`
+      : 'Show the next face in order';
   }
   if (feedback.status === 'captured') {
     return lastCapturedFace ? `Saved · ${lastCapturedFace}` : 'Saved';

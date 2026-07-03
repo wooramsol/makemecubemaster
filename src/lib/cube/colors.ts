@@ -32,6 +32,15 @@ export function getFaceCenterColor(faceId: FaceId): StickerColor {
   return FACE_CENTER_COLOR[faceId];
 }
 
+export const FACE_COLOR_NAME: Record<FaceId, string> = {
+  U: 'white',
+  R: 'red',
+  D: 'yellow',
+  L: 'orange',
+  F: 'green',
+  B: 'blue',
+};
+
 const FACE_NUMBER: Record<FaceId, number> = {
   U: 1,
   R: 2,
@@ -51,15 +60,8 @@ export function getFaceLabel(faceId: FaceId): string {
 
 export function getFaceScanHint(faceId: FaceId): string {
   const n = FACE_NUMBER[faceId];
-  const netHint = {
-    U: 'white center — ① left of the net',
-    R: 'red center — ② center-left',
-    D: 'yellow center — ③ center',
-    L: 'orange center — ④ right',
-    F: 'green center — ⑤ top',
-    B: 'blue center — ⑥ bottom',
-  }[faceId];
-  return `Face ${n} — ${netHint}`;
+  const color = FACE_COLOR_NAME[faceId];
+  return `Face ${n} — scan ${color} center`;
 }
 
 export const FACE_LABELS: Record<FaceId, string> = {

@@ -1,15 +1,10 @@
 import type { FaceId, ReadColor } from '../types';
-import { getNextScanFace, SCAN_NET_SLOTS } from '../lib/cube/scanNet';
+import { CALIBRATION_ORDER, FACE_COLOR_NAME, getFaceCenterColor } from '../lib/cube/colors';
+import { getNextScanFace } from '../lib/cube/scanNet';
 import { FaceGridMini } from './FaceGridMini';
 
-export const FACE_CENTER_LABEL: Record<FaceId, string> = {
-  U: 'W',
-  D: 'Y',
-  F: 'G',
-  B: 'B',
-  R: 'R',
-  L: 'O',
-};
+/** @deprecated Use FACE_COLOR_NAME from colors.ts */
+export const FACE_CENTER_LABEL: Record<FaceId, string> = FACE_COLOR_NAME;
 
 interface ScannedFacesBarProps {
   visible: boolean;
@@ -39,28 +34,24 @@ export function ScannedFacesBar({
       className={`scanned-faces-bar${interactive ? ' scanned-faces-bar--interactive' : ''}`}
       aria-live="polite"
     >
-      <p className="scanned-faces-bar-title">Net scan {scannedCount}/6</p>
+      <p className="scanned-faces-bar-title">Scan {scannedCount}/6</p>
       {interactive && scannedCount > 0 && (
-        <p className="scanned-faces-bar-hint">Tap a face in the net to re-scan</p>
+        <p className="scanned-faces-bar-hint">Tap a face to re-scan</p>
       )}
-      <div className="scanned-faces-net-grid" aria-label="Cube net scan progress">
-        {SCAN_NET_SLOTS.map(({ faceId, gridColumn, gridRow }) => (
-          <div
+      <div className="scanned-faces-bar-grid" aria-label="Scan progress">
+        {CALIBRATION_ORDER.map((faceId) => (
+          <FaceGridMini
             key={faceId}
-            className="scanned-faces-net-slot"
-            style={{ gridColumn, gridRow }}
-          >
-            <FaceGridMini
-              faceId={faceId}
-              colors={scannedFaces[faceId] ?? null}
-              label={FACE_CENTER_LABEL[faceId]}
-              empty={!scannedFaces[faceId]}
-              onClick={onRescanFace}
-              selected={rescanTargetFace === faceId}
-              highlightNext={interactive && nextScanFace === faceId}
-              clickable={interactive}
-            />
-          </div>
+            faceId={faceId}
+            colors={scannedFaces[faceId] ?? null}
+            centerColor={scannedFaces[faceId] ? undefined : getFaceCenterColor(faceId)}
+            label={FACE_COLOR_NAME[faceId]}
+            empty={!scannedFaces[faceId]}
+            onClick={onRescanFace}
+            selected={rescanTargetFace === faceId}
+            highlightNext={interactive && nextScanFace === faceId}
+            clickable={interactive}
+          />
         ))}
       </div>
     </div>
