@@ -179,14 +179,6 @@ export default function App() {
               knownFaces={state.knownFaces}
               progress={state.liveScanProgress}
               rescanTargetFace={state.rescanTargetFace}
-              needsNewFace={state.detectionFeedback.status === 'rotate'}
-              needsClearerCenter={state.liveScanNeedsClearerCenter}
-              isUpdatingScan={
-                state.phase === 'liveScan' &&
-                state.currentVisibleFace !== null &&
-                state.knownFaces.includes(state.currentVisibleFace) &&
-                state.detectionFeedback.status === 'stabilizing'
-              }
               onResetColors={resetColorCalibration}
             />
 

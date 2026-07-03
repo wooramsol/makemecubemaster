@@ -949,6 +949,14 @@ body,
   white-space: nowrap;
 }
 
+.detection-status.stabilizing {
+  padding: 10px 14px;
+}
+
+.detection-status.stabilizing .status-text {
+  font-variant-numeric: tabular-nums;
+}
+
 .detection-status.searching .status-dot {
   background: #facc15;
   animation: pulse 1.2s ease infinite;
@@ -1498,8 +1506,8 @@ body,
 }
 
 .scan-ui-panel.scan-ui-panel--live {
-  max-width: min(40vw, 168px);
-  min-width: 148px;
+  max-width: min(44vw, 200px);
+  min-width: 168px;
   padding: 8px 8px 6px;
   background: rgba(17, 24, 39, 0.94);
   border-radius: 12px;
@@ -1513,22 +1521,22 @@ body,
   width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
+  align-items: stretch;
 }
 
 .scan-live-preview .face-color-grid--overlay {
   width: 100%;
-  max-width: 132px;
+  max-width: none;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 4px;
+  box-sizing: border-box;
 }
 
-.scan-live-preview-hint {
-  margin: 0;
-  font-size: 10px;
-  font-weight: 500;
-  color: rgba(250, 204, 21, 0.9);
-  text-align: center;
-  line-height: 1.25;
+.scan-live-preview .face-color-grid--overlay .cell-grid-item {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 
 .face-cell--uncertain,

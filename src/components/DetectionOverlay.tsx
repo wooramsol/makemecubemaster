@@ -3,11 +3,10 @@ import type { DetectionFeedback, FaceId, ReadColor } from '../types';
 import { getGuideOverlayRect, getPanelBesideGuideStyle } from '../lib/vision/guideOverlay';
 import { FaceColorGrid } from './FaceColorGrid';
 
-const STATUS_LABEL: Record<DetectionFeedback['status'], string> = {
+const STATUS_LABEL: Record<Exclude<DetectionFeedback['status'], 'stabilizing'>, string> = {
   searching: '…',
   detected: 'OK',
   'weak-read': 'Unclear',
-  stabilizing: '…',
   captured: '✓',
   rotate: 'Rotate',
 };
@@ -41,13 +40,14 @@ export function DetectionOverlay({
       viewportHeight,
     );
     if (!guideRect || !viewportWidth) return undefined;
-    return getPanelBesideGuideStyle(guideRect, viewportWidth, viewportHeight, 168);
+    return getPanelBesideGuideStyle(guideRect, viewportWidth, viewportHeight, 200);
   }, [frameWidth, frameHeight, viewportWidth, viewportHeight]);
 
   if (!visible) return null;
 
   const previewColors =
     feedback.cellColors.length === 9 ? feedback.cellColors : null;
+  const isStabilizing = feedback.status === 'stabilizing';
 
   return (
     <div className="detection-overlay" aria-live="polite">
@@ -59,27 +59,27 @@ export function DetectionOverlay({
               variant="overlay"
               orientation="mirror"
             />
-            {feedback.uncertainCells > 0 && (
-              <p className="scan-live-preview-hint">
-                {feedback.uncertainCells} unclear — hold steady or improve lighting
-              </p>
-            )}
           </div>
         )}
 
         <div className={`detection-status ${feedback.status}`}>
-          <span className="status-dot" aria-hidden />
-          <span className="status-text">{STATUS_LABEL[feedback.status]}</span>
-          {feedback.status === 'rotate' && (
-            <span className="status-progress">New face</span>
-          )}
-          {feedback.status === 'stabilizing' && (
-            <span className="status-progress">
-              {feedback.stableProgress.toFixed(1)}/{feedback.stableTarget}s
+          {isStabilizing ? (
+            <span className="status-text">
+              Scanning... {feedback.stableProgress.toFixed(1)}/{feedback.stableTarget}s
             </span>
-          )}
-          {feedback.status === 'captured' && lastCapturedFace && (
-            <span className="status-progress">{lastCapturedFace} saved</span>
+          ) : (
+            <>
+              <span className="status-dot" aria-hidden />
+              <span className="status-text">
+                {STATUS_LABEL[feedback.status as Exclude<DetectionFeedback['status'], 'stabilizing'>]}
+              </span>
+              {feedback.status === 'rotate' && (
+                <span className="status-progress">New face</span>
+              )}
+              {feedback.status === 'captured' && lastCapturedFace && (
+                <span className="status-progress">{lastCapturedFace} saved</span>
+              )}
+            </>
           )}
         </div>
       </div>

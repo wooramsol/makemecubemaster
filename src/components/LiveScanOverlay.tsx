@@ -1,5 +1,4 @@
 import type { AppPhase, FaceId } from '../types';
-import { isColorsCalibrated } from '../lib/vision/colorReference';
 import { FACE_CENTER_LABEL } from './ScannedFacesBar';
 
 interface LiveScanOverlayProps {
@@ -7,9 +6,6 @@ interface LiveScanOverlayProps {
   knownFaces: FaceId[];
   progress: number;
   rescanTargetFace?: FaceId | null;
-  needsNewFace?: boolean;
-  needsClearerCenter?: boolean;
-  isUpdatingScan?: boolean;
   onResetColors?: () => void;
 }
 
@@ -18,16 +14,11 @@ export function LiveScanOverlay({
   knownFaces,
   progress,
   rescanTargetFace = null,
-  needsNewFace = false,
-  needsClearerCenter = false,
-  isUpdatingScan = false,
   onResetColors,
 }: LiveScanOverlayProps) {
   if (phase !== 'liveScan') return null;
 
   const rescanLabel = rescanTargetFace ? FACE_CENTER_LABEL[rescanTargetFace] : null;
-
-  const calibrated = isColorsCalibrated();
 
   return (
     <div className="calibration-overlay live-scan-overlay">
@@ -37,25 +28,10 @@ export function LiveScanOverlay({
       <p className="calibration-sub">{knownFaces.length} / 6</p>
       {rescanLabel ? (
         <p className="calibration-hint">
-          Re-scanning <strong>{rescanLabel}</strong> — align that face to the camera
-        </p>
-      ) : calibrated ? (
-        <p className="calibration-hint calibration-hint--muted">
-          Using your calibrated colors — show each unscanned face
+          Re-scanning <strong>{rescanLabel}</strong>
         </p>
       ) : (
-        <p className="calibration-hint calibration-hint--muted">
-          ? cells fill as other faces scan
-        </p>
-      )}
-      {needsNewFace && (
-        <p className="calibration-hint">Show a different face</p>
-      )}
-      {isUpdatingScan && (
-        <p className="calibration-hint">Hold steady — updating this face</p>
-      )}
-      {needsClearerCenter && !needsNewFace && !isUpdatingScan && (
-        <p className="calibration-hint">Hold steady — reading colors</p>
+        <p className="calibration-hint">Scan each face</p>
       )}
       {onResetColors && (
         <button type="button" className="color-reset-button color-reset-button--compact" onClick={onResetColors}>
