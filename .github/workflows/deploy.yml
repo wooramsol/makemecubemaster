@@ -46,20 +46,55 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
+      url: ${{ steps.deploy1.outputs.page_url || steps.deploy2.outputs.page_url || steps.deploy3.outputs.page_url || steps.deploy4.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
+      - name: Deploy attempt 1
+        id: deploy1
         continue-on-error: true
         uses: actions/deploy-pages@v4
 
-      - name: Retry deploy to GitHub Pages
-        if: steps.deployment.outcome == 'failure'
-        id: deployment_retry
+      - name: Wait before retry 1
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 20
+
+      - name: Deploy attempt 2
+        if: steps.deploy1.outcome == 'failure'
+        id: deploy2
+        continue-on-error: true
         uses: actions/deploy-pages@v4
 
-      - name: Fail if deploy did not succeed
-        if: steps.deployment.outcome == 'failure' && steps.deployment_retry.outcome == 'failure'
-        run: exit 1
+      - name: Wait before retry 2
+        if: steps.deploy1.outcome == 'failure' && steps.deploy2.outcome == 'failure'
+        run: sleep 40
+
+      - name: Deploy attempt 3
+        if: steps.deploy1.outcome == 'failure' && steps.deploy2.outcome == 'failure'
+        id: deploy3
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Wait before retry 3
+        if: steps.deploy1.outcome == 'failure' && steps.deploy2.outcome == 'failure' && steps.deploy3.outcome == 'failure'
+        run: sleep 60
+
+      - name: Deploy attempt 4
+        if: steps.deploy1.outcome == 'failure' && steps.deploy2.outcome == 'failure' && steps.deploy3.outcome == 'failure'
+        id: deploy4
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Fail if all deploy attempts failed
+        if: always()
+        run: |
+          if [ "${{ steps.deploy1.outcome }}" = "success" ] || \
+             [ "${{ steps.deploy2.outcome }}" = "success" ] || \
+             [ "${{ steps.deploy3.outcome }}" = "success" ] || \
+             [ "${{ steps.deploy4.outcome }}" = "success" ]; then
+            echo "GitHub Pages deploy succeeded."
+            exit 0
+          fi
+          echo "GitHub Pages deploy failed after 4 attempts."
+          exit 1
