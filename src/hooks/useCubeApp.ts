@@ -634,63 +634,72 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         colors,
         result.detectedFace?.medians ?? null,
       );
-      const captured = Boolean(snapshot.newlyCaptured);
+      const captured = Boolean(snapshot.newlyCaptured || snapshot.faceUpdated);
 
-      if (snapshot.isComplete && lastPoseRef.current && !solveTriggeredRef.current) {
-        solveTriggeredRef.current = true;
-        const snapshotFaces = canonicalizeScannedFaces(cloneFaceColorsMap(snapshot.faces));
-        const scannedRecord = scannedFacesForDisplay(snapshot.faces);
+      const readyToSolve =
+        snapshot.faceUpdated ||
+        (!snapshot.holdingScannedFace && !snapshot.newlyCaptured);
 
-        try {
-          const solveMap = new Map<FaceId, StickerColor[]>();
-          for (const [faceId, colors] of snapshotFaces) {
-            const fixed = [...colors] as StickerColor[];
-            fixed[4] = getFaceCenterColor(faceId);
-            solveMap.set(faceId, fixed);
-          }
+      if (snapshot.isComplete && lastPoseRef.current && readyToSolve) {
+        if (snapshot.faceUpdated) {
+          solveTriggeredRef.current = false;
+        }
+        if (!solveTriggeredRef.current) {
+          solveTriggeredRef.current = true;
+          const snapshotFaces = canonicalizeScannedFaces(cloneFaceColorsMap(snapshot.faces));
+          const scannedRecord = scannedFacesForDisplay(snapshot.faces);
 
-          if (hasUncertainCells(snapshotFaces)) {
+          try {
+            const solveMap = new Map<FaceId, StickerColor[]>();
+            for (const [faceId, colors] of snapshotFaces) {
+              const fixed = [...colors] as StickerColor[];
+              fixed[4] = getFaceCenterColor(faceId);
+              solveMap.set(faceId, fixed);
+            }
+
+            if (hasUncertainCells(snapshotFaces)) {
+              setState((s) => ({
+                ...s,
+                phase: 'error',
+                scannedFaceColors: scannedRecord,
+                error: 'Some stickers are still unclear. Re-scan in steadier light.',
+              }));
+              return;
+            }
+
+            if (!isCubeColorBalanced(solveMap)) {
+              const hint = formatImbalanceHint(solveMap);
+              setState((s) => ({
+                ...s,
+                phase: 'error',
+                scannedFaceColors: scannedRecord,
+                error: hint
+                  ? `Color mismatch (${hint}). Tap affected faces in the bar to re-scan.`
+                  : 'Color mismatch. Scan all 6 unique faces.',
+              }));
+              return;
+            }
+
+            const facelet = buildFaceletFromMap(solveMap);
+            const pose = lastPoseRef.current;
+            const solveCaptures = [...solveMap.values()].map((colors) => [...colors]);
+            setState((s) => ({
+              ...s,
+              phase: 'computing',
+              knownFaces: snapshot.knownFaces,
+              scannedFaceColors: scannedRecord,
+              liveScanProgress: 1,
+              currentPose: pose,
+            }));
+            queueMicrotask(() => requestSolve(facelet, pose, solveMap, solveCaptures));
+          } catch (error) {
             setState((s) => ({
               ...s,
               phase: 'error',
               scannedFaceColors: scannedRecord,
-              error: 'Some stickers are still unclear. Re-scan in steadier light.',
+              error: error instanceof Error ? error.message : 'Failed to build cube state',
             }));
-            return;
           }
-
-          if (!isCubeColorBalanced(solveMap)) {
-            const hint = formatImbalanceHint(solveMap);
-            setState((s) => ({
-              ...s,
-              phase: 'error',
-              scannedFaceColors: scannedRecord,
-              error: hint
-                ? `Color mismatch (${hint}). Tap affected faces in the bar to re-scan.`
-                : 'Color mismatch. Scan all 6 unique faces.',
-            }));
-            return;
-          }
-
-          const facelet = buildFaceletFromMap(solveMap);
-          const pose = lastPoseRef.current;
-          const solveCaptures = [...solveMap.values()].map((colors) => [...colors]);
-          setState((s) => ({
-            ...s,
-            phase: 'computing',
-            knownFaces: snapshot.knownFaces,
-            scannedFaceColors: scannedRecord,
-            liveScanProgress: 1,
-            currentPose: pose,
-          }));
-          queueMicrotask(() => requestSolve(facelet, pose, solveMap, solveCaptures));
-        } catch (error) {
-          setState((s) => ({
-            ...s,
-            phase: 'error',
-            scannedFaceColors: scannedRecord,
-            error: error instanceof Error ? error.message : 'Failed to build cube state',
-          }));
         }
         return;
       }
@@ -705,7 +714,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         liveScanNeedsClearerCenter: snapshot.needsClearerCenter,
         liveScanNeedsDeferredWarmFace: snapshot.needsDeferredWarmFace,
         rescanTargetFace: snapshot.rescanTarget,
-        lastCapturedFace: snapshot.newlyCaptured ?? prev.lastCapturedFace,
+        lastCapturedFace: snapshot.newlyCaptured ?? snapshot.faceUpdated ?? prev.lastCapturedFace,
         detectionFeedback: buildFeedback(
           hasPose,
           colors,

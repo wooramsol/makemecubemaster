@@ -20,6 +20,10 @@ export interface LiveScanSnapshot {
   stableTarget: number;
   isComplete: boolean;
   newlyCaptured: FaceId | null;
+  /** Existing face replaced after a steady hold. */
+  faceUpdated: FaceId | null;
+  /** Camera still shows a face that is already in the scan set. */
+  holdingScannedFace: boolean;
   needsNewFace: boolean;
   needsClearerCenter: boolean;
   needsDeferredWarmFace: boolean;
@@ -160,6 +164,26 @@ function pickMissingWarmFace(faces: Map<FaceId, ReadColor[]>): FaceId | null {
   if (needR && !needL) return 'R';
   if (needL && !needR) return 'L';
   return null;
+}
+
+/** Already-scanned face held in view — allow a steady hold to replace the capture. */
+function pickUpdateTarget(
+  colors: ReadColor[],
+  faces: Map<FaceId, ReadColor[]>,
+  rescanTarget: FaceId | null,
+): FaceId | null {
+  const storedMatch = findStoredMatch(colors, faces);
+  if (storedMatch) {
+    if (rescanTarget && storedMatch !== rescanTarget) return null;
+    return storedMatch;
+  }
+
+  const center = colors[4];
+  if (!isKnownColor(center)) return null;
+  const centerFaceId = identifyFaceFromCenter(center);
+  if (!centerFaceId || !faces.has(centerFaceId)) return null;
+  if (rescanTarget && centerFaceId !== rescanTarget) return null;
+  return centerFaceId;
 }
 
 function pickFaceIdForCapture(
@@ -340,6 +364,8 @@ export class LiveFaceAccumulator {
       stableTarget: stableTargetSec,
       isComplete: this.faces.size === 6,
       newlyCaptured: null,
+      faceUpdated: null,
+      holdingScannedFace: false,
       needsNewFace: false,
       needsClearerCenter: false,
       needsDeferredWarmFace: false,
@@ -357,13 +383,19 @@ export class LiveFaceAccumulator {
     const center = colors[4];
     const centerFaceId = isKnownColor(center) ? identifyFaceFromCenter(center) : null;
     const storedMatch = findStoredMatch(colors, this.faces);
+    const updateTarget = pickUpdateTarget(colors, this.faces, this.rescanTarget);
 
-    if (storedMatch) {
+    if (this.rescanTarget && storedMatch && storedMatch !== this.rescanTarget) {
       this.stableSinceMs = null;
       this.stabilityAnchor = null;
       this.pendingReadings = [];
       this.pendingMedianReadings = [];
-      return { ...empty, currentFace: storedMatch, needsNewFace: true, rescanTarget: this.rescanTarget };
+      return {
+        ...empty,
+        currentFace: storedMatch,
+        needsNewFace: true,
+        rescanTarget: this.rescanTarget,
+      };
     }
 
     const anchorMatch = this.stabilityAnchor
@@ -387,6 +419,7 @@ export class LiveFaceAccumulator {
     const stableProgressSec = Math.min(stableMs, STABLE_DURATION_MS) / 1000;
 
     let newlyCaptured: FaceId | null = null;
+    let faceUpdated: FaceId | null = null;
     let needsClearerCenter = false;
     let needsDeferredWarmFace = false;
 
@@ -402,18 +435,16 @@ export class LiveFaceAccumulator {
       }
 
       const voted = fallbackUncertainFromHistory(majorityVoteCells(history), history);
-      const resolvedFaceId = pickFaceIdForCapture(voted, this.faces, history, this.rescanTarget);
 
-      if (resolvedFaceId) {
-        const isNew = !this.faces.has(resolvedFaceId);
+      if (updateTarget) {
         const stored = [...voted];
-        stored[4] = getFaceCenterColor(resolvedFaceId);
-        const finishingRescan = this.rescanTarget === resolvedFaceId;
+        stored[4] = getFaceCenterColor(updateTarget);
+        const finishingRescan = this.rescanTarget === updateTarget;
         if (finishingRescan && this.lockedFaces) {
           this.restoreLockedFaces();
         }
-        this.faces.set(resolvedFaceId, stored);
-        if (isNew) newlyCaptured = resolvedFaceId;
+        this.faces.set(updateTarget, stored);
+        faceUpdated = updateTarget;
         if (finishingRescan) {
           this.rescanTarget = null;
           this.lockedFaces = null;
@@ -423,21 +454,45 @@ export class LiveFaceAccumulator {
         this.pendingReadings = [];
         this.pendingMedianReadings = [];
       } else {
-        needsClearerCenter = true;
-        needsDeferredWarmFace =
-          wasLastCenterWarm() && !this.faces.has('R') && !this.faces.has('L');
-        this.stableSinceMs = nowMs - STABLE_DURATION_MS + 400;
+        const resolvedFaceId = pickFaceIdForCapture(voted, this.faces, history, this.rescanTarget);
+
+        if (resolvedFaceId) {
+          const isNew = !this.faces.has(resolvedFaceId);
+          const stored = [...voted];
+          stored[4] = getFaceCenterColor(resolvedFaceId);
+          const finishingRescan = this.rescanTarget === resolvedFaceId;
+          if (finishingRescan && this.lockedFaces) {
+            this.restoreLockedFaces();
+          }
+          this.faces.set(resolvedFaceId, stored);
+          if (isNew) newlyCaptured = resolvedFaceId;
+          if (finishingRescan) {
+            this.rescanTarget = null;
+            this.lockedFaces = null;
+          }
+          this.stableSinceMs = null;
+          this.stabilityAnchor = null;
+          this.pendingReadings = [];
+          this.pendingMedianReadings = [];
+        } else {
+          needsClearerCenter = true;
+          needsDeferredWarmFace =
+            wasLastCenterWarm() && !this.faces.has('R') && !this.faces.has('L');
+          this.stableSinceMs = nowMs - STABLE_DURATION_MS + 400;
+        }
       }
     }
 
     return {
       faces: this.getFaces(),
       knownFaces: [...this.faces.keys()],
-      currentFace: centerFaceId,
+      currentFace: updateTarget ?? centerFaceId,
       stableProgress: Math.round(stableProgressSec * 10) / 10,
       stableTarget: stableTargetSec,
       isComplete: this.faces.size === 6,
       newlyCaptured,
+      faceUpdated,
+      holdingScannedFace: updateTarget !== null,
       needsNewFace: false,
       needsClearerCenter,
       needsDeferredWarmFace,

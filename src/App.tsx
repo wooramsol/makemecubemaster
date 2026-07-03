@@ -182,6 +182,12 @@ export default function App() {
               needsNewFace={state.detectionFeedback.status === 'rotate'}
               needsClearerCenter={state.liveScanNeedsClearerCenter}
               needsDeferredWarmFace={state.liveScanNeedsDeferredWarmFace}
+              isUpdatingScan={
+                state.phase === 'liveScan' &&
+                state.currentVisibleFace !== null &&
+                state.knownFaces.includes(state.currentVisibleFace) &&
+                state.detectionFeedback.status === 'stabilizing'
+              }
               onResetColors={resetColorCalibration}
             />
 

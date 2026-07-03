@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import type { FaceId, ReadColor } from '../../types';
+import { LiveFaceAccumulator, STABLE_DURATION_MS } from './liveFaceScan';
+
+const U_FACE: ReadColor[] = ['W', 'G', 'W', 'B', 'W', 'R', 'W', 'O', 'W'];
+const U_FACE_WRONG: ReadColor[] = ['W', 'G', 'W', 'B', 'W', 'R', 'W', 'O', '?'];
+
+function seedFaces(acc: LiveFaceAccumulator, entries: [FaceId, ReadColor[]][]): void {
+  const internal = acc as unknown as { faces: Map<FaceId, ReadColor[]> };
+  for (const [id, colors] of entries) {
+    internal.faces.set(id, [...colors]);
+  }
+}
+
+function holdStable(
+  acc: LiveFaceAccumulator,
+  colors: ReadColor[],
+  startMs = 1_000,
+): ReturnType<LiveFaceAccumulator['update']> {
+  let snapshot = acc.update(colors, null, startMs);
+  for (let elapsed = 100; elapsed <= STABLE_DURATION_MS + 200; elapsed += 100) {
+    snapshot = acc.update(colors, null, startMs + elapsed);
+    if (snapshot.faceUpdated) break;
+  }
+  return snapshot;
+}
+
+describe('hold to update scanned face', () => {
+  it('keeps stabilizing an already-scanned face instead of asking to rotate', () => {
+    const acc = new LiveFaceAccumulator();
+    seedFaces(acc, [['U', U_FACE]]);
+
+    const snapshot = acc.update(U_FACE, null, 0);
+
+    expect(snapshot.needsNewFace).toBe(false);
+    expect(snapshot.holdingScannedFace).toBe(true);
+    expect(snapshot.currentFace).toBe('U');
+  });
+
+  it('replaces a stored face after a steady hold with clearer reads', () => {
+    const acc = new LiveFaceAccumulator();
+    seedFaces(acc, [['U', U_FACE_WRONG]]);
+
+    const snapshot = holdStable(acc, U_FACE);
+
+    expect(snapshot.faceUpdated).toBe('U');
+    expect(acc.getFaces().get('U')).toEqual(U_FACE);
+  });
+});
