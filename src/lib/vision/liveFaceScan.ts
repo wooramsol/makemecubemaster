@@ -1,7 +1,6 @@
 import { identifyFaceFromCenter, getFaceCenterColor } from '../cube/colors';
 import type { FaceId, ReadColor, StickerColor } from '../../types';
 import { isKnownColor } from './readColorUtils';
-import { reconcileLiveScanFaces } from './cubeColorReconcile';
 import { wasLastCenterWarm, applyFaceAwareReads, medianCellMedians } from './colorClassifier';
 import { isColorsCalibrated } from './colorReference';
 
@@ -201,8 +200,44 @@ export function canonicalizeScannedFaces(
   return result.size === 6 ? result : faces;
 }
 
+function cloneFaceMap(faces: Map<FaceId, ReadColor[]>): Map<FaceId, ReadColor[]> {
+  const copy = new Map<FaceId, ReadColor[]>();
+  for (const [id, colors] of faces) {
+    copy.set(id, [...colors]);
+  }
+  return copy;
+}
+
+/** Merge locked captures with in-progress faces (rescan target only). */
+export function mergeLockedScanFaces(
+  lockedFaces: Map<FaceId, ReadColor[]>,
+  faces: Map<FaceId, ReadColor[]>,
+): Map<FaceId, ReadColor[]> {
+  const merged = cloneFaceMap(lockedFaces);
+  for (const [id, colors] of faces) {
+    if (!lockedFaces.has(id)) {
+      merged.set(id, [...colors]);
+    }
+  }
+  return merged;
+}
+
+/** Per-face lighting adjust only — no cross-face color swaps. */
+export function facesForDisplay(
+  faces: Map<FaceId, ReadColor[]>,
+): Map<FaceId, ReadColor[]> {
+  const result = new Map<FaceId, ReadColor[]>();
+  for (const [faceId, colors] of faces) {
+    const adjusted = applyFaceAwareReads([...colors], faceId);
+    adjusted[4] = getFaceCenterColor(faceId);
+    result.set(faceId, adjusted);
+  }
+  return result;
+}
+
 export class LiveFaceAccumulator {
   private faces = new Map<FaceId, ReadColor[]>();
+  private lockedFaces: Map<FaceId, ReadColor[]> | null = null;
   private pendingReadings: ReadColor[][] = [];
   private pendingMedianReadings: [number, number, number][][] = [];
   private stableSinceMs: number | null = null;
@@ -211,6 +246,7 @@ export class LiveFaceAccumulator {
 
   reset(): void {
     this.faces.clear();
+    this.lockedFaces = null;
     this.pendingReadings = [];
     this.pendingMedianReadings = [];
     this.stableSinceMs = null;
@@ -224,13 +260,14 @@ export class LiveFaceAccumulator {
     this.pendingMedianReadings = [];
     this.stableSinceMs = null;
     this.stabilityAnchor = null;
-    if (this.faces.size > 0) {
-      this.refreshInferredFaces();
-    }
   }
 
   setRescanTarget(faceId: FaceId | null): void {
     this.rescanTarget = faceId;
+    this.lockedFaces = faceId && this.faces.size > 0 ? cloneFaceMap(this.faces) : null;
+    if (this.lockedFaces) {
+      this.restoreLockedFaces();
+    }
     this.pendingReadings = [];
     this.pendingMedianReadings = [];
     this.stableSinceMs = null;
@@ -241,13 +278,19 @@ export class LiveFaceAccumulator {
     return this.rescanTarget;
   }
 
-  getFaces(): Map<FaceId, ReadColor[]> {
-    return this.faces;
+  getLockedFaces(): Map<FaceId, ReadColor[]> | null {
+    return this.lockedFaces;
   }
 
-  private refreshInferredFaces(): void {
-    if (this.faces.size === 0) return;
-    this.faces = reconcileLiveScanFaces(this.faces);
+  getFaces(): Map<FaceId, ReadColor[]> {
+    return this.lockedFaces ? mergeLockedScanFaces(this.lockedFaces, this.faces) : this.faces;
+  }
+
+  private restoreLockedFaces(): void {
+    if (!this.lockedFaces) return;
+    for (const [faceId, colors] of this.lockedFaces) {
+      this.faces.set(faceId, [...colors]);
+    }
   }
 
   update(
@@ -257,7 +300,7 @@ export class LiveFaceAccumulator {
   ): LiveScanSnapshot {
     const stableTargetSec = STABLE_DURATION_MS / 1000;
     const empty: LiveScanSnapshot = {
-      faces: this.faces,
+      faces: this.getFaces(),
       knownFaces: [...this.faces.keys()],
       currentFace: null,
       stableProgress: 0,
@@ -337,12 +380,16 @@ export class LiveFaceAccumulator {
           votedMedians.length === 9 ? votedMedians : undefined,
         );
         stored[4] = getFaceCenterColor(resolvedFaceId);
+        const finishingRescan = this.rescanTarget === resolvedFaceId;
+        if (finishingRescan && this.lockedFaces) {
+          this.restoreLockedFaces();
+        }
         this.faces.set(resolvedFaceId, stored);
         if (isNew) newlyCaptured = resolvedFaceId;
-        if (this.rescanTarget === resolvedFaceId) {
+        if (finishingRescan) {
           this.rescanTarget = null;
+          this.lockedFaces = null;
         }
-        this.refreshInferredFaces();
         this.stableSinceMs = null;
         this.stabilityAnchor = null;
         this.pendingReadings = [];
@@ -355,10 +402,8 @@ export class LiveFaceAccumulator {
       }
     }
 
-    this.refreshInferredFaces();
-
     return {
-      faces: this.faces,
+      faces: this.getFaces(),
       knownFaces: [...this.faces.keys()],
       currentFace: centerFaceId,
       stableProgress: Math.round(stableProgressSec * 10) / 10,

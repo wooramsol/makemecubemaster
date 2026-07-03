@@ -46,7 +46,7 @@ import {
   type ColorLearnSample,
 } from '../lib/vision/colorReference';
 import { FrameProcessor } from '../lib/vision/frameProcessor';
-import { LiveFaceAccumulator, canonicalizeScannedFaces } from '../lib/vision/liveFaceScan';
+import { LiveFaceAccumulator, canonicalizeScannedFaces, facesForDisplay } from '../lib/vision/liveFaceScan';
 import { cloneFaceColorsMap } from '../lib/vision/selfieView';
 import { resetScanWhiteCalibration } from '../lib/vision/scanWhiteCalibration';
 import { isKnownColor, toStickerColors } from '../lib/vision/readColorUtils';
@@ -63,8 +63,7 @@ function scannedFacesFromMap(
 function scannedFacesForDisplay(
   faces: Map<FaceId, ReadColor[]>,
 ): Partial<Record<FaceId, ReadColor[]>> {
-  const inferred = reconcileLiveScanFaces(canonicalizeScannedFaces(cloneFaceColorsMap(faces)));
-  return scannedFacesFromMap(inferred);
+  return scannedFacesFromMap(facesForDisplay(faces));
 }
 
 export interface CubeAppState {
