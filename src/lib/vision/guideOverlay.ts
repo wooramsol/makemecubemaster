@@ -213,10 +213,10 @@ export function getPanelBesideGuideStyle(
 export function getCenterRightPanelStyle(
   viewportWidth: number,
   viewportHeight: number,
-  panelMaxWidth = 220,
+  panelMaxWidth = 360,
   gap = 10,
 ): { left: string; top: string; transform: string; maxWidth: string; width: string } {
-  const width = Math.min(panelMaxWidth, Math.max(160, viewportWidth * 0.38));
+  const width = Math.min(panelMaxWidth, Math.max(300, viewportWidth * 0.38));
   const left = Math.max(gap, viewportWidth - width - gap);
   const panelHeight = 320;
   const minTop = panelHeight / 2 + 48;
