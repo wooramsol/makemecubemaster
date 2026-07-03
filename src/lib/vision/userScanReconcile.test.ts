@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { FaceId, StickerColor } from '../../types';
+import type { FaceId, StickerColor, ReadColor } from '../../types';
 import {
   reconcileLiveScanFaces,
   detectSuspiciousScanFaces,
@@ -23,6 +23,30 @@ describe('warm light misread recovery', () => {
     const adjusted = applyFaceAwareReads(colors, 'B');
     const yellows = adjusted.filter((c) => c === 'Y').length;
     expect(yellows).toBeLessThanOrEqual(3);
+  });
+
+  it('keeps four yellow corner stickers on the white face', () => {
+    const colors: ReadColor[] = ['W', 'Y', 'W', 'Y', 'W', 'W', 'Y', 'W', 'Y'];
+    const adjusted = applyFaceAwareReads(colors, 'U');
+    expect(adjusted[8]).toBe('Y');
+    expect(adjusted.filter((c) => c === 'Y').length).toBe(4);
+  });
+
+  it('keeps four white corner stickers on the yellow face', () => {
+    const colors: ReadColor[] = ['Y', 'W', 'Y', 'W', 'Y', 'Y', 'W', 'Y', 'W'];
+    const adjusted = applyFaceAwareReads(colors, 'D');
+    expect(adjusted[8]).toBe('W');
+    expect(adjusted.filter((c) => c === 'W').length).toBe(4);
+  });
+
+  it('still caps a fifth opposite-color read on white/yellow faces', () => {
+    const tooManyYellow: ReadColor[] = ['Y', 'Y', 'Y', 'Y', 'W', 'Y', 'Y', 'Y', 'Y'];
+    const cappedYellow = applyFaceAwareReads(tooManyYellow, 'U');
+    expect(cappedYellow.filter((c) => c === 'Y').length).toBeLessThanOrEqual(4);
+
+    const tooManyWhite: ReadColor[] = ['W', 'W', 'W', 'W', 'Y', 'W', 'W', 'W', 'W'];
+    const cappedWhite = applyFaceAwareReads(tooManyWhite, 'D');
+    expect(cappedWhite.filter((c) => c === 'W').length).toBeLessThanOrEqual(4);
   });
 
   it('clears suspicious face patterns after recovery pass', () => {

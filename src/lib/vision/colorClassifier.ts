@@ -506,8 +506,9 @@ interface FaceMisreadGuard {
 }
 
 const FACE_MISREAD_GUARDS: Record<FaceId, FaceMisreadGuard[]> = {
-  U: [{ suspect: 'Y', maxPeriphery: 3 }],
-  D: [{ suspect: 'W', maxPeriphery: 3 }],
+  // Scrambled U/D faces can show four opposite-color corner stickers.
+  U: [{ suspect: 'Y', maxPeriphery: 4 }],
+  D: [{ suspect: 'W', maxPeriphery: 4 }],
   F: [{ suspect: 'W', maxPeriphery: 3 }, { suspect: 'Y', maxPeriphery: 3 }],
   B: [{ suspect: 'Y', maxPeriphery: 3 }],
   R: [{ suspect: 'O', maxPeriphery: 4 }],
