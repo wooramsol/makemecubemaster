@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Move } from '../types';
 import { getMoveAngleLabel } from '../lib/cube/moveRotationDisplay';
 import { getSolvingMoveHintPanelStyle, isCompactViewport } from '../lib/vision/guideOverlay';
@@ -74,13 +74,8 @@ export function SolvingMoveHint({
 
   const panelStyle = useMemo(() => {
     if (!viewportWidth || !viewportHeight) return undefined;
-    const base = getSolvingMoveHintPanelStyle(viewportWidth, viewportHeight);
-    if (!compact) return base;
-    return {
-      ...base,
-      '--solving-cube-height': `${Math.round(viewportHeight * 0.22)}px`,
-    } as CSSProperties;
-  }, [viewportWidth, viewportHeight, compact]);
+    return getSolvingMoveHintPanelStyle(viewportWidth, viewportHeight);
+  }, [viewportWidth, viewportHeight]);
 
   useConfirmKey(onNext ?? (() => undefined), visible && Boolean(onNext));
 
@@ -141,9 +136,11 @@ export function SolvingMoveHint({
         <div className={`solving-move-hint-stage${compact ? ' solving-move-hint-stage--compact' : ''}`}>
           <div className={`solving-cube-guide-shell${compact ? ' solving-cube-guide-shell--compact' : ''}`}>
             {!compact && (
-              <p className="solving-move-hint-move" aria-label={`${move} ${angleLabel}`}>
-                {move} {angleLabel}
-              </p>
+              <div className="solving-cube-guide-move-slot solving-cube-guide-move-slot--top">
+                <p className="solving-move-hint-move" aria-label={`${move} ${angleLabel}`}>
+                  {move} {angleLabel}
+                </p>
+              </div>
             )}
             <div className="solving-cube-guide-viewport">
               <SolvingCubeGuide
@@ -155,12 +152,14 @@ export function SolvingMoveHint({
               />
             </div>
             {compact && (
-              <p
-                className="solving-move-hint-move solving-move-hint-move--side"
-                aria-label={`${move} ${angleLabel}`}
-              >
-                {move} {angleLabel}
-              </p>
+              <div className="solving-cube-guide-move-slot solving-cube-guide-move-slot--side">
+                <p
+                  className="solving-move-hint-move solving-move-hint-move--side"
+                  aria-label={`${move} ${angleLabel}`}
+                >
+                  {move} {angleLabel}
+                </p>
+              </div>
             )}
           </div>
         </div>

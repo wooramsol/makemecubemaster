@@ -1489,7 +1489,7 @@ body,
   display: block;
   min-width: 0;
   margin: 0;
-  padding: 5px 8px 2px;
+  padding: 0;
   text-align: center;
   font-size: clamp(14px, 4vw, 17px);
   font-weight: 800;
@@ -1500,11 +1500,8 @@ body,
 }
 
 .solving-move-hint-move--side {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 10px;
-  text-align: left;
+  display: block;
+  text-align: center;
   font-size: 18px;
   line-height: 1.2;
 }
@@ -1612,25 +1609,58 @@ body,
 }
 
 .solving-cube-guide-shell {
+  --solving-move-band-height: 28px;
+  --solving-cube-height: 188px;
+  --solving-cube-shell-height-mobile: 168px;
   border-radius: 10px;
   overflow: hidden;
   background: radial-gradient(circle at 50% 32%, #1f2937, #0b0f16 78%);
 }
 
-.solving-cube-guide-shell--compact {
-  display: flex;
-  align-items: stretch;
-  min-height: var(--solving-cube-height, 22vh);
+.solving-cube-guide-shell:not(.solving-cube-guide-shell--compact) {
+  display: grid;
+  grid-template-rows: var(--solving-move-band-height) var(--solving-cube-height);
+  height: calc(var(--solving-move-band-height) + var(--solving-cube-height));
 }
 
-.solving-cube-guide-viewport {
-  flex: 1;
+.solving-cube-guide-shell--compact {
+  display: grid;
+  grid-template-columns: 1fr minmax(72px, 30%);
+  grid-template-rows: var(--solving-cube-shell-height-mobile);
+  height: var(--solving-cube-shell-height-mobile);
+}
+
+.solving-cube-guide-move-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
   min-width: 0;
 }
 
-.solving-cube-guide-shell--compact .solving-move-hint-move--side {
-  flex: 0 0 auto;
-  max-width: 38%;
+.solving-cube-guide-move-slot--top {
+  padding: 0 8px;
+}
+
+.solving-cube-guide-move-slot--side {
+  padding: 0 10px 0 6px;
+}
+
+.solving-cube-guide-viewport {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  height: 100%;
+}
+
+.solving-cube-guide-shell--compact .solving-cube-guide-move-slot--side {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.solving-cube-guide-shell--compact .solving-cube-guide-viewport {
+  grid-column: 1;
+  grid-row: 1;
 }
 
 .selfie-cube-guide {
@@ -1643,16 +1673,12 @@ body,
 
 .solving-cube-guide {
   width: 100%;
-  height: 188px;
+  height: 100%;
+  min-height: 0;
   border-radius: 0;
   overflow: hidden;
   background: transparent;
   line-height: 0;
-}
-
-.solving-cube-guide-shell--compact .solving-cube-guide {
-  height: 100%;
-  min-height: var(--solving-cube-height, 22vh);
 }
 
 .solving-cube-guide-canvas {
@@ -2669,12 +2695,16 @@ body,
   }
 
   .solving-move-hint--compact .solving-cube-guide-shell--compact {
-    min-height: var(--solving-cube-height, 22vh);
+    --solving-cube-shell-height-mobile: 168px;
+    height: var(--solving-cube-shell-height-mobile);
   }
 
   .solving-move-hint-stage--compact .solving-move-hint-move--side {
     font-size: 19px;
-    padding: 0 12px;
+  }
+
+  .solving-move-hint--compact .solving-cube-guide-move-slot--side {
+    padding: 0 12px 0 8px;
   }
 
   .solving-move-hint-stage {
