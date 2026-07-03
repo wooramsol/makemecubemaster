@@ -1,5 +1,5 @@
 import type { StickerColor } from '../../types';
-import { getGuideSquare, getColorSampleSpot } from './roi';
+import { getGuideSquare, getColorSampleSpot, GUIDE_SIZE_RATIO } from './roi';
 
 export const COLOR_LEARN_ORDER: StickerColor[] = ['R', 'O', 'Y', 'G', 'B', 'W'];
 
@@ -183,11 +183,12 @@ export function measureColorLearnSpot(
   frameWidth: number,
   frameHeight: number,
   expected: StickerColor,
+  guideRatio = GUIDE_SIZE_RATIO,
 ): ColorLearnSample | null {
   const ctx = sourceCanvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
 
-  const guide = getGuideSquare(frameWidth, frameHeight);
+  const guide = getGuideSquare(frameWidth, frameHeight, guideRatio);
   const spot = getColorSampleSpot(guide);
   const x0 = Math.floor(spot.x);
   const y0 = Math.floor(spot.y);

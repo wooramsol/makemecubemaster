@@ -46,6 +46,7 @@ import {
   type ColorLearnSample,
 } from '../lib/vision/colorReference';
 import { FrameProcessor } from '../lib/vision/frameProcessor';
+import { getGuideSizeRatio } from '../lib/vision/roi';
 import { LiveFaceAccumulator, canonicalizeScannedFaces, facesForDisplay } from '../lib/vision/liveFaceScan';
 import { cloneFaceColorsMap } from '../lib/vision/selfieView';
 import { resetScanWhiteCalibration } from '../lib/vision/scanWhiteCalibration';
@@ -1078,6 +1079,10 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     stepReadyMs.current = Date.now();
   }, [syncExpectedMove]);
 
+  const syncViewportLayout = useCallback((viewportWidth: number) => {
+    frameProcessor.current?.setScanGuideRatio(getGuideSizeRatio(viewportWidth));
+  }, []);
+
   const currentMove =
     state.solution && state.solution.currentIndex < state.solution.moves.length
       ? (state.solution.moves[state.solution.currentIndex] ?? null)
@@ -1097,5 +1102,6 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     stopTracking,
     nextCurrentMove: skipCurrentMove,
     prevCurrentMove: revertCurrentMove,
+    syncViewportLayout,
   };
 }

@@ -3,6 +3,17 @@ import type { Point2D } from '../../types';
 /** 화면 중앙 정사각형 가이드 비율 (카메라 프레임 대비) */
 export const GUIDE_SIZE_RATIO = 0.3;
 
+/** Larger guide on narrow portrait screens. */
+export const COMPACT_GUIDE_SIZE_RATIO = 0.38;
+
+export const COMPACT_VIEWPORT_MAX = 520;
+
+export function getGuideSizeRatio(viewportWidth: number): number {
+  return viewportWidth > 0 && viewportWidth <= COMPACT_VIEWPORT_MAX
+    ? COMPACT_GUIDE_SIZE_RATIO
+    : GUIDE_SIZE_RATIO;
+}
+
 /** @deprecated Use GUIDE_SIZE_RATIO — solving now shares the live-scan guide. */
 export const SOLVING_GUIDE_SIZE_RATIO = GUIDE_SIZE_RATIO;
 

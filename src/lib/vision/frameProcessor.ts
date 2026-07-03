@@ -37,6 +37,7 @@ export class FrameProcessor {
   private lastColors: import('../../types').ReadColor[] | null = null;
   private expectedMove: Move | null = null;
   private solvingScanMode = false;
+  private scanGuideRatio = GUIDE_SIZE_RATIO;
   private lastSolvingPose: CubePose | null = null;
   private solvingLostFrames = 0;
   private solvingReseedPending = false;
@@ -71,7 +72,11 @@ export class FrameProcessor {
     }
   }
 
-  /** Seed pose + optical flow when entering solve — keeps AR on the physical cube. */
+  setScanGuideRatio(ratio: number): void {
+    this.scanGuideRatio = ratio;
+  }
+
+  /** @deprecated use enableSolvingTracking */
   enableSolvingTracking(pose: CubePose): void {
     this.lastSolvingPose = pose;
     this.solvingLostFrames = 0;
@@ -88,8 +93,8 @@ export class FrameProcessor {
     this.enableSolvingTracking(pose);
   }
 
-  private guideRatio(): number | undefined {
-    return this.solvingScanMode ? GUIDE_SIZE_RATIO : undefined;
+  private guideRatio(): number {
+    return this.solvingScanMode ? GUIDE_SIZE_RATIO : this.scanGuideRatio;
   }
 
   setExpectedMove(move: Move | null): void {
@@ -135,7 +140,13 @@ export class FrameProcessor {
     frameHeight: number,
     expected: import('../../types').StickerColor,
   ) {
-    return measureColorLearnSpot(this.processCanvas, frameWidth, frameHeight, expected);
+    return measureColorLearnSpot(
+      this.processCanvas,
+      frameWidth,
+      frameHeight,
+      expected,
+      this.scanGuideRatio,
+    );
   }
 
   process(video: HTMLVideoElement): FrameResult {

@@ -78,7 +78,7 @@ export function ColorLearnOverlay({
         <button type="button" className="capture-button capture-button--primary" disabled={!ready} onClick={onConfirm}>
           {compact || ready ? 'Confirm' : 'Hold steady…'}
         </button>
-        <KeyboardHint action="confirm" tapAction="confirm" />
+        <KeyboardHint action="confirm" />
         {error && <p className="color-learn-error">{error}</p>}
       </div>
     </div>

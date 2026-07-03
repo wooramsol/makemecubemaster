@@ -1,4 +1,4 @@
-import { getGuideSquare, getColorSampleSpot } from './roi';
+import { getGuideSquare, getColorSampleSpot, getGuideSizeRatio } from './roi';
 import { SELFIE_CAMERA_MODE } from './selfieView';
 
 export interface GuideOverlayRect {
@@ -70,7 +70,7 @@ export function getGuideOverlayRect(
     return null;
   }
 
-  const guide = getGuideSquare(frameWidth, frameHeight);
+  const guide = getGuideSquare(frameWidth, frameHeight, getGuideSizeRatio(containerWidth));
   return mapFrameRectToViewport(
     guide.x,
     guide.y,
@@ -162,14 +162,23 @@ export function getSolvingMoveHintPanelStyle(
   return getCenterRightPanelStyle(viewportWidth, viewportHeight);
 }
 
-/** Live-scan preview panel beside the guide — smaller on phones to avoid overlap. */
+/** Live-scan preview panel — bottom dock on phones, right rail on larger screens. */
 export function getLiveScanPanelStyle(
   guideRect: GuideOverlayRect,
   viewportWidth: number,
   viewportHeight: number,
 ): ReturnType<typeof getPanelBesideGuideStyle> {
   if (isCompactViewport(viewportWidth)) {
-    return getPanelBesideGuideStyle(guideRect, viewportWidth, viewportHeight, 108, 14, 88, 0.28);
+    const sidePad = 12;
+    const width = Math.min(guideRect.width, Math.max(0, viewportWidth - sidePad * 2));
+    const left = Math.max(sidePad, (viewportWidth - width) / 2);
+    return {
+      left: `${left}px`,
+      top: `${guideRect.top + guideRect.height + 12}px`,
+      transform: 'none',
+      maxWidth: `${width}px`,
+      width: `${width}px`,
+    };
   }
   return getPanelBesideGuideStyle(guideRect, viewportWidth, viewportHeight, 200, 10, 148, 0.36);
 }
@@ -256,7 +265,7 @@ export function getWhiteSpotOverlayRect(
     return null;
   }
 
-  const guide = getGuideSquare(frameWidth, frameHeight);
+  const guide = getGuideSquare(frameWidth, frameHeight, getGuideSizeRatio(containerWidth));
   const spot = getColorSampleSpot(guide);
   return mapFrameRectToViewport(
     spot.x,

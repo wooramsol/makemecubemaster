@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { DetectionFeedback, FaceId, ReadColor } from '../types';
-import { getGuideOverlayRect, getLiveScanPanelStyle } from '../lib/vision/guideOverlay';
+import { FACE_CENTER_LABEL } from './ScannedFacesBar';
+import { getGuideOverlayRect, getLiveScanPanelStyle, isCompactViewport } from '../lib/vision/guideOverlay';
 import { FaceColorGrid } from './FaceColorGrid';
 
 interface DetectionOverlayProps {
@@ -9,6 +10,9 @@ interface DetectionOverlayProps {
   scannedFaces: Partial<Record<FaceId, ReadColor[]>>;
   lastCapturedFace: FaceId | null;
   currentVisibleFace: FaceId | null;
+  knownFaceCount: number;
+  liveScanProgress: number;
+  rescanTargetFace?: FaceId | null;
   frameWidth: number;
   frameHeight: number;
   viewportWidth: number;
@@ -35,11 +39,16 @@ export function DetectionOverlay({
   feedback,
   visible,
   lastCapturedFace,
+  knownFaceCount,
+  liveScanProgress,
+  rescanTargetFace = null,
   frameWidth,
   frameHeight,
   viewportWidth,
   viewportHeight,
 }: DetectionOverlayProps) {
+  const compact = isCompactViewport(viewportWidth);
+
   const panelStyle = useMemo(() => {
     const guideRect = getGuideOverlayRect(
       frameWidth,
@@ -56,9 +65,34 @@ export function DetectionOverlay({
   const previewColors =
     feedback.cellColors.length === 9 ? feedback.cellColors : null;
 
+  const rescanLabel = rescanTargetFace ? FACE_CENTER_LABEL[rescanTargetFace] : null;
+
   return (
     <div className="detection-overlay" aria-live="polite">
-      <div className="scan-ui-panel scan-ui-panel--live" style={panelStyle}>
+      <div
+        className={`scan-ui-panel scan-ui-panel--live${compact ? ' scan-ui-panel--dock' : ''}`}
+        style={panelStyle}
+      >
+        {compact && (
+          <div className="live-scan-dock-meta">
+            <div className="live-scan-dock-meta-row">
+              <p className="live-scan-dock-hint">
+                {rescanLabel ? (
+                  <>
+                    Re-scanning <strong>{rescanLabel}</strong>
+                  </>
+                ) : (
+                  'Scan each face'
+                )}
+              </p>
+              <p className="live-scan-dock-count">{knownFaceCount} / 6</p>
+            </div>
+            <div className="calibration-bar live-scan-dock-bar">
+              <div className="calibration-fill" style={{ width: `${liveScanProgress * 100}%` }} />
+            </div>
+          </div>
+        )}
+
         <div className="scan-live-preview">
           {previewColors ? (
             <FaceColorGrid

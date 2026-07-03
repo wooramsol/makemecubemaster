@@ -51,7 +51,7 @@ export function ScanReadyOverlay({
         <button type="button" className="capture-button capture-button--primary" onClick={onStart}>
           Start scan
         </button>
-        <KeyboardHint action="start scanning" tapAction="start scanning" />
+        <KeyboardHint action="start scanning" />
       </div>
     </div>
   );
