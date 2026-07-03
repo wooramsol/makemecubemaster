@@ -103,6 +103,21 @@ export function scanLayoutMatchScore(
     const raw = rawFaces.get(faceId);
     const candidateFace = candidate.get(faceId);
     if (!raw || !candidateFace) continue;
+    score += faceStickerMatch(raw, candidateFace);
+  }
+  return score;
+}
+
+/** @deprecated Per-face re-orient scoring is too loose — kept for tests only. */
+export function scanLayoutMatchScoreLoose(
+  rawFaces: Map<FaceId, StickerColor[]>,
+  candidate: Map<FaceId, StickerColor[]>,
+): number {
+  let score = 0;
+  for (const faceId of FACE_ORDER) {
+    const raw = rawFaces.get(faceId);
+    const candidateFace = candidate.get(faceId);
+    if (!raw || !candidateFace) continue;
 
     let best = 0;
     for (const oriented of allFaceOrientations(raw)) {
@@ -259,7 +274,7 @@ export function findSolvableCubeFromCaptures(
 
     if (!facelet) continue;
 
-    const score = scanLayoutMatchScore(trial, faceletToFaceMap(facelet));
+    const score = scanLayoutMatchScoreLoose(trial, faceletToFaceMap(facelet));
     if (score > bestScore) {
       bestFacelet = facelet;
       bestScore = score;
