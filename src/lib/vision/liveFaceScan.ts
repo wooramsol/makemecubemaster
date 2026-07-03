@@ -2,6 +2,7 @@ import { identifyFaceFromCenter, getFaceCenterColor } from '../cube/colors';
 import type { FaceId, ReadColor, StickerColor } from '../../types';
 import { isKnownColor } from './readColorUtils';
 import { wasLastCenterWarm, applyFaceAwareReads, medianCellMedians } from './colorClassifier';
+import { inferUncertainCells } from './cubeColorReconcile';
 import { isColorsCalibrated } from './colorReference';
 
 /** Periphery cells only — center is used for face ID and may jitter */
@@ -93,12 +94,58 @@ function majorityVoteCells(readings: ReadColor[][]): ReadColor[] {
     }
 
     const confidentReadings = readings.length - uncertainCount;
-    if (bestCount < 2 || bestCount < confidentReadings * 0.45) {
+    const minVotes = Math.max(2, Math.ceil(confidentReadings * 0.33));
+    if (bestCount < minVotes && !(bestCount >= 1 && votes.size === 1)) {
       result.push('?');
     } else {
       result.push(best);
     }
   }
+  return result;
+}
+
+/** Use the latest stable frame when majority vote leaves a cell uncertain. */
+export function fallbackUncertainFromHistory(
+  voted: ReadColor[],
+  history: ReadColor[][],
+): ReadColor[] {
+  const result = [...voted];
+  const latest = history[history.length - 1];
+
+  for (let i = 0; i < 9; i++) {
+    if (isKnownColor(result[i])) continue;
+
+    if (latest && isKnownColor(latest[i])) {
+      result[i] = latest[i];
+      continue;
+    }
+
+    const votes = new Map<StickerColor, number>();
+    for (const reading of history) {
+      const c = reading[i]!;
+      if (!isKnownColor(c)) continue;
+      votes.set(c, (votes.get(c) ?? 0) + 1);
+    }
+    if (votes.size === 0) continue;
+
+    let best: StickerColor = 'W';
+    let bestCount = 0;
+    let secondCount = 0;
+    for (const [color, count] of votes) {
+      if (count > bestCount) {
+        secondCount = bestCount;
+        bestCount = count;
+        best = color;
+      } else if (count > secondCount) {
+        secondCount = count;
+      }
+    }
+
+    if (bestCount >= 2 || (bestCount >= 1 && secondCount === 0)) {
+      result[i] = best;
+    }
+  }
+
   return result;
 }
 
@@ -222,16 +269,21 @@ export function mergeLockedScanFaces(
   return merged;
 }
 
-/** Per-face lighting adjust only — no cross-face color swaps. */
+/** Per-face display — centers fixed; global ? fill only when all 6 faces are stored. */
 export function facesForDisplay(
   faces: Map<FaceId, ReadColor[]>,
 ): Map<FaceId, ReadColor[]> {
   const result = new Map<FaceId, ReadColor[]>();
   for (const [faceId, colors] of faces) {
-    const adjusted = applyFaceAwareReads([...colors], faceId);
+    const adjusted = [...colors];
     adjusted[4] = getFaceCenterColor(faceId);
     result.set(faceId, adjusted);
   }
+
+  if (result.size === 6) {
+    return inferUncertainCells(result);
+  }
+
   return result;
 }
 
@@ -368,7 +420,7 @@ export class LiveFaceAccumulator {
         this.pendingMedianReadings = medianHistory;
       }
 
-      const voted = majorityVoteCells(history);
+      const voted = fallbackUncertainFromHistory(majorityVoteCells(history), history);
       const votedMedians = medianCellMedians(this.pendingMedianReadings);
       const resolvedFaceId = pickFaceIdForCapture(voted, this.faces, history, this.rescanTarget);
 

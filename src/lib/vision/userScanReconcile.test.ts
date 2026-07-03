@@ -22,7 +22,7 @@ describe('warm light misread recovery', () => {
     const colors = warmLightScan.get('B')!;
     const adjusted = applyFaceAwareReads(colors, 'B');
     const yellows = adjusted.filter((c) => c === 'Y').length;
-    expect(yellows).toBeLessThanOrEqual(3);
+    expect(yellows).toBeLessThanOrEqual(4);
   });
 
   it('keeps four yellow corner stickers on the white face', () => {
