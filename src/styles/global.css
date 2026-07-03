@@ -2404,18 +2404,6 @@ body,
     --app-title-height: 96px;
   }
 
-  .viewport {
-    --guide-top: calc(max(8px, env(safe-area-inset-top)) + var(--app-title-height) + 10px);
-    --guide-bottom: calc(var(--guide-top) + var(--guide-size));
-  }
-
-  .viewport--scanning {
-    --guide-top: calc(
-      max(8px, env(safe-area-inset-top)) + var(--app-title-height) + var(--scanned-bar-height) + 16px
-    );
-    --guide-bottom: calc(var(--guide-top) + var(--guide-size));
-  }
-
   .app-title-name {
     font-size: 16px;
   }
@@ -2491,7 +2479,7 @@ body,
 
   .solving-move-hint-card {
     pointer-events: auto;
-    padding: 8px 10px max(8px, env(safe-area-inset-bottom));
+    padding: 8px 10px;
   }
 
   .solving-move-hint--compact .solving-move-hint-header {
