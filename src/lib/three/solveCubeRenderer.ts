@@ -188,9 +188,9 @@ export class SolveCubeRenderer {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Keep celebration renders sharp after layout changes. */
+  /** Supersample celebration renders without changing on-screen layout size. */
   refreshCelebrationQuality(): void {
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio * 2, 4));
   }
 
   setFacelet(facelet: string): void {
@@ -303,11 +303,10 @@ export class SolveCubeRenderer {
     this.renderFrame();
   }
 
-  /** Closer camera + higher DPR for the solved celebration screen. */
+  /** Same framing as the guide, with supersampled rendering for sharp stickers. */
   setCelebrationView(): void {
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
-    this.camera.position.set(0, 1.5, 6.8);
-    this.camera.fov = 34;
+    this.camera.position.set(0, 2.4, 9.6);
+    this.camera.fov = 42;
     this.camera.lookAt(0, 0, 0);
     this.camera.updateProjectionMatrix();
     this.renderFrame();
@@ -485,7 +484,7 @@ export class SolveCubeRenderer {
         deltaQuat.setFromAxisAngle(tumbleAxis, 0.017);
         this.celebrationQuat.multiply(deltaQuat);
         this.cubeRoot.quaternion.copy(this.celebrationQuat);
-        this.cubeRoot.scale.setScalar(1 + 0.09 * Math.sin(t * 2.2));
+        this.cubeRoot.scale.setScalar(1 + 0.05 * Math.sin(t * 2.2));
       }
       this.renderFrame();
       this.rafId = requestAnimationFrame(animate);

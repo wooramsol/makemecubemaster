@@ -60,8 +60,12 @@ export function SolvedCelebration({ visible, facelet, onScanAgain }: SolvedCeleb
           <canvas ref={cubeCanvasRef} className="solved-celebration-cube-canvas" />
         </div>
         {onScanAgain && (
-          <button type="button" className="solved-celebration-again" onClick={onScanAgain}>
-            다시하기
+          <button
+            type="button"
+            className="error-button secondary solved-celebration-again"
+            onClick={onScanAgain}
+          >
+            Scan again
           </button>
         )}
       </div>
