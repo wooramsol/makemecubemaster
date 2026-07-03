@@ -11,7 +11,7 @@ export function validateFaceletString(facelet: string): string | null {
   const FACELETTERS = ['U', 'R', 'F', 'D', 'L', 'B'] as const;
   for (const face of FACELETTERS) {
     if (counts.get(face) !== 9) {
-      return 'Color count mismatch. Re-scan in good light.';
+      return 'Colour count mismatch. Re-scan in good light.';
     }
   }
 

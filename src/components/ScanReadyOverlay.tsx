@@ -46,7 +46,7 @@ export function ScanReadyOverlay({
         style={panelStyle}
       >
         {savedColors && (
-          <p className="scan-ready-sub">Using saved color calibration</p>
+          <p className="scan-ready-sub">Using saved colour calibration</p>
         )}
         <button type="button" className="capture-button capture-button--primary" onClick={onStart}>
           Start scan

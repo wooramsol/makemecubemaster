@@ -270,7 +270,7 @@ export default function App() {
             <p>{state.error ?? webcamState.error}</p>
             <div className="error-actions">
               <button type="button" className="error-button primary" onClick={resetColorCalibration}>
-                Re-calibrate colors
+                Re-calibrate colours
               </button>
             </div>
           </div>

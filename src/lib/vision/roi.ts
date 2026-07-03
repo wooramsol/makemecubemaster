@@ -18,7 +18,7 @@ export function getGuideSizeRatio(viewportWidth: number): number {
 export const SOLVING_GUIDE_SIZE_RATIO = GUIDE_SIZE_RATIO;
 
 /** 흰색 기준용 중앙 스팟 (가이드 대비 한 변 비율) — 옆 색 번짐 회피 */
-export const WB_SPOT_RATIO = 0.22;
+export const WB_SPOT_RATIO = 1 / 3;
 
 /** 화면 중앙 정사각형 가이드 (카메라 프레임 좌표) */
 export function getGuideSquare(
