@@ -18,6 +18,23 @@ const ORIENT_ANIM_MS = 420;
 const CUBE_HALF = CUBIE_GAP * 1.5;
 const ARROW_COLOR = 0xffe14d;
 const ARROW_WRONG_COLOR = 0xff5252;
+const GUIDE_RENDER_ORDER = 1000;
+
+function guideOverlayMaterial(color: number, opacity = 1): THREE.MeshBasicMaterial {
+  return new THREE.MeshBasicMaterial({
+    color,
+    transparent: opacity < 1,
+    opacity,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    depthTest: false,
+  });
+}
+
+function tagGuideObject(object: THREE.Object3D): THREE.Object3D {
+  object.renderOrder = GUIDE_RENDER_ORDER;
+  return object;
+}
 
 /**
  * Visually correct signed angle about the positive MOVE_AXES axis.
@@ -151,7 +168,6 @@ export class SolveCubeRenderer {
   private disposed = false;
   private guideMove: Move | null = null;
   private guideWrong = false;
-  private celebrationQuat = new THREE.Quaternion();
 
   constructor(canvas: HTMLCanvasElement, options: { antialias?: boolean } = {}) {
     this.scene.background = null;
@@ -165,7 +181,9 @@ export class SolveCubeRenderer {
 
     this.cubeRoot.rotation.set(0, 0, 0);
     this.scene.add(this.cubeRoot);
-    this.cubeRoot.add(this.guideRoot);
+    this.guideRoot.matrixAutoUpdate = false;
+    this.guideRoot.renderOrder = GUIDE_RENDER_ORDER;
+    this.scene.add(this.guideRoot);
 
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
     this.camera.position.set(4.2, 3.6, 4.8);
@@ -375,15 +393,11 @@ export class SolveCubeRenderer {
     const color = wrong ? ARROW_WRONG_COLOR : ARROW_COLOR;
     const normal = new THREE.Vector3(...FACE_NORMALS[face]).normalize();
 
-    const highlight = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.05, 3.05),
-      new THREE.MeshBasicMaterial({
-        color,
-        transparent: true,
-        opacity: 0.16,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
+    const highlight = tagGuideObject(
+      new THREE.Mesh(
+        new THREE.PlaneGeometry(3.05, 3.05),
+        guideOverlayMaterial(color, 0.16),
+      ),
     );
     highlight.position.copy(normal.clone().multiplyScalar(CUBE_HALF + 0.02));
     highlight.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
@@ -417,13 +431,18 @@ export class SolveCubeRenderer {
     }
 
     const curve = new THREE.CatmullRomCurve3(points);
-    const trackMat = new THREE.MeshBasicMaterial({ color, depthWrite: false });
-    this.guideRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve, steps, 0.07, 10, false), trackMat));
+    const trackMat = guideOverlayMaterial(color);
+    const track = tagGuideObject(
+      new THREE.Mesh(new THREE.TubeGeometry(curve, steps, 0.07, 8, false), trackMat),
+    );
+    this.guideRoot.add(track);
 
     const tip = points[points.length - 1]!;
     const prev = points[points.length - 2] ?? tip;
     const dir = new THREE.Vector3().subVectors(tip, prev).normalize();
-    const head = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.36, 14), trackMat.clone());
+    const head = tagGuideObject(
+      new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.36, 12), trackMat.clone()),
+    );
     head.position.copy(tip).add(dir.clone().multiplyScalar(0.12));
     head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
     this.guideRoot.add(head);
@@ -460,41 +479,24 @@ export class SolveCubeRenderer {
     this.rafId = requestAnimationFrame(spin);
   }
 
-  /** Centered solved cube — tumbling on a free axis with breathe scale. */
+  /** Static solved view — gentle spin only; screen bounce is handled in CSS. */
   startCelebrationAnim(): void {
     this.setCelebrationView();
     this.cubeRoot.rotation.set(0.38, 0.75, 0.08);
     this.cubeRoot.scale.setScalar(1);
-    this.celebrationQuat.setFromEuler(this.cubeRoot.rotation);
+    this.renderFrame();
 
-    const tumbleAxis = new THREE.Vector3();
-    const deltaQuat = new THREE.Quaternion();
-    let lastFrameMs = 0;
-    const frameIntervalMs = 1000 / 30;
-
-    const animate = (now: number) => {
+    const spin = () => {
       if (this.disposed) return;
-      if (!this.animating && now - lastFrameMs >= frameIntervalMs) {
-        lastFrameMs = now;
-        const t = now * 0.001;
-        tumbleAxis
-          .set(
-            Math.sin(t * 0.71) * 0.55 + 0.25,
-            Math.cos(t * 0.53) * 0.45 + 0.55,
-            Math.sin(t * 0.43) * 0.5 + 0.35,
-          )
-          .normalize();
-        deltaQuat.setFromAxisAngle(tumbleAxis, 0.017);
-        this.celebrationQuat.multiply(deltaQuat);
-        this.cubeRoot.quaternion.copy(this.celebrationQuat);
-        this.cubeRoot.scale.setScalar(1 + 0.05 * Math.sin(t * 2.2));
+      if (!this.animating) {
+        this.cubeRoot.rotation.y += 0.006;
         this.renderFrame();
       }
-      this.rafId = requestAnimationFrame(animate);
+      this.rafId = requestAnimationFrame(spin);
     };
 
     cancelAnimationFrame(this.rafId);
-    this.rafId = requestAnimationFrame(animate);
+    this.rafId = requestAnimationFrame(spin);
   }
 
   stopIdleSpin(): void {
@@ -503,6 +505,9 @@ export class SolveCubeRenderer {
   }
 
   renderFrame(): void {
+    this.cubeRoot.updateMatrixWorld(true);
+    this.guideRoot.matrix.copy(this.cubeRoot.matrixWorld);
+    this.guideRoot.matrixWorldNeedsUpdate = true;
     this.renderer.render(this.scene, this.camera);
   }
 
