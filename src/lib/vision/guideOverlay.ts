@@ -162,25 +162,22 @@ export function getSolvingMoveHintPanelStyle(
   return getCenterRightPanelStyle(viewportWidth, viewportHeight);
 }
 
-/** Live-scan preview panel — bottom dock on phones, right rail on larger screens. */
+/** Live-scan preview panel — docked below the guide on all viewports. */
 export function getLiveScanPanelStyle(
   guideRect: GuideOverlayRect,
   viewportWidth: number,
-  viewportHeight: number,
+  _viewportHeight: number,
 ): ReturnType<typeof getPanelBesideGuideStyle> {
-  if (isCompactViewport(viewportWidth)) {
-    const sidePad = 12;
-    const width = Math.min(guideRect.width, Math.max(0, viewportWidth - sidePad * 2));
-    const left = Math.max(sidePad, (viewportWidth - width) / 2);
-    return {
-      left: `${left}px`,
-      top: `${guideRect.top + guideRect.height + 12}px`,
-      transform: 'none',
-      maxWidth: `${width}px`,
-      width: `${width}px`,
-    };
-  }
-  return getPanelBesideGuideStyle(guideRect, viewportWidth, viewportHeight, 200, 10, 148, 0.36);
+  const sidePad = 12;
+  const width = Math.min(guideRect.width, Math.max(0, viewportWidth - sidePad * 2));
+  const left = Math.max(sidePad, (viewportWidth - width) / 2);
+  return {
+    left: `${left}px`,
+    top: `${guideRect.top + guideRect.height + 12}px`,
+    transform: 'none',
+    maxWidth: `${width}px`,
+    width: `${width}px`,
+  };
 }
 
 /** Place a side panel to the right of the guide frame, vertically centered in viewport. */

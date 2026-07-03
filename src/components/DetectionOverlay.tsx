@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { DetectionFeedback, FaceId, ReadColor } from '../types';
 import { FACE_COLOR_NAME } from '../lib/cube/colors';
 import { getNextScanFace, getScanStepHint } from '../lib/cube/scanNet';
-import { getGuideOverlayRect, getLiveScanPanelStyle, isCompactViewport } from '../lib/vision/guideOverlay';
+import { getGuideOverlayRect, getLiveScanPanelStyle } from '../lib/vision/guideOverlay';
 import { FaceColorGrid } from './FaceColorGrid';
 
 interface DetectionOverlayProps {
@@ -44,6 +44,16 @@ function statusLabel(
   return 'Hold steady';
 }
 
+function scanTargetHint(
+  targetFace: FaceId | null,
+  rescanTargetFace: FaceId | null,
+): string | null {
+  if (!targetFace) return null;
+  const label = FACE_COLOR_NAME[targetFace];
+  if (rescanTargetFace) return `Re-scanning ${label}`;
+  return `Scan ${label} · ${getScanStepHint(targetFace)}`;
+}
+
 export function DetectionOverlay({
   feedback,
   visible,
@@ -57,11 +67,11 @@ export function DetectionOverlay({
   viewportWidth,
   viewportHeight,
 }: DetectionOverlayProps) {
-  const compact = isCompactViewport(viewportWidth);
   const scannedIds = Object.keys(scannedFaces).filter(
     (id) => scannedFaces[id as FaceId],
   ) as FaceId[];
   const targetFace = rescanTargetFace ?? getNextScanFace(scannedIds);
+  const targetHint = scanTargetHint(targetFace, rescanTargetFace);
 
   const panelStyle = useMemo(() => {
     const guideRect = getGuideOverlayRect(
@@ -82,17 +92,29 @@ export function DetectionOverlay({
   return (
     <div className="detection-overlay" aria-live="polite">
       <div
-        className={`scan-ui-panel scan-ui-panel--live${compact ? ' scan-ui-panel--dock' : ''}`}
+        className="scan-ui-panel scan-ui-panel--live scan-ui-panel--dock"
         style={panelStyle}
       >
-        {compact && (
-          <div className="live-scan-dock-meta">
-            <p className="live-scan-dock-count">{knownFaceCount} / 6</p>
-            <div className="calibration-bar live-scan-dock-bar">
-              <div className="calibration-fill" style={{ width: `${liveScanProgress * 100}%` }} />
-            </div>
+        <div className="live-scan-dock-meta">
+          {targetHint && (
+            <p className="live-scan-dock-target">
+              {rescanTargetFace && targetFace ? (
+                <>
+                  Re-scanning <strong>{FACE_COLOR_NAME[targetFace]}</strong>
+                </>
+              ) : targetFace ? (
+                <>
+                  Scan <strong>{FACE_COLOR_NAME[targetFace]}</strong> ·{' '}
+                  {getScanStepHint(targetFace)}
+                </>
+              ) : null}
+            </p>
+          )}
+          <p className="live-scan-dock-count">{knownFaceCount} / 6</p>
+          <div className="calibration-bar live-scan-dock-bar">
+            <div className="calibration-fill" style={{ width: `${liveScanProgress * 100}%` }} />
           </div>
-        )}
+        </div>
 
         <div className="scan-live-preview">
           {previewColors ? (

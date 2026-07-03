@@ -180,7 +180,7 @@ body,
   --guide-size: min(68vw, 46vh);
   --guide-top: calc(50% - var(--guide-size) * 0.55);
   --guide-bottom: calc(50% + var(--guide-size) * 0.45);
-  --scanned-bar-height: 52px;
+  --scanned-bar-height: 58px;
 }
 
 .camera-feed {
@@ -369,11 +369,7 @@ body,
 }
 
 .scanned-faces-bar-hint {
-  margin: 0 0 4px;
-  font-size: 9px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.55);
-  text-align: center;
+  display: none;
 }
 
 .scanned-faces-bar-title {
@@ -388,13 +384,14 @@ body,
 
 .scanned-faces-bar-grid {
   display: flex;
-  justify-content: flex-start;
-  gap: 4px;
+  justify-content: center;
+  gap: 3px;
   flex-wrap: nowrap;
   overflow-x: auto;
   padding-bottom: 2px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  width: 100%;
 }
 
 .scanned-faces-bar-grid::-webkit-scrollbar {
@@ -471,7 +468,7 @@ body,
 }
 
 .face-color-grid--mini {
-  grid-template-columns: repeat(3, 11px);
+  grid-template-columns: repeat(3, 10px);
   gap: 1px;
   padding: 2px;
   border-radius: 4px;
@@ -489,8 +486,8 @@ body,
 }
 
 .face-grid-mini-cell {
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   border-radius: 2px;
   border: 1px solid rgba(0, 0, 0, 0.25);
 }
@@ -1881,6 +1878,15 @@ body,
   width: 100%;
 }
 
+.live-scan-dock-target {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+  text-align: center;
+  line-height: 1.25;
+}
+
 .live-scan-dock-count {
   margin: 0 0 6px;
   font-size: 13px;
@@ -2618,26 +2624,9 @@ body,
     padding: 5px 8px 7px;
   }
 
-  .scanned-faces-bar-hint {
-    display: none;
-  }
-
-  .scanned-faces-bar-grid {
-    gap: 3px;
-  }
-
   .face-grid-mini-label {
     font-size: 8px;
     max-width: 34px;
-  }
-
-  .face-color-grid--mini {
-    grid-template-columns: repeat(3, 10px);
-  }
-
-  .face-grid-mini-cell {
-    width: 10px;
-    height: 10px;
   }
 
   .calibration-overlay {

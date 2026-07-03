@@ -5,7 +5,6 @@ import { GuideLayer } from './components/GuideLayer';
 import { CameraView } from './components/CameraView';
 import { ColorLearnOverlay } from './components/ColorLearnOverlay';
 import { DetectionOverlay } from './components/DetectionOverlay';
-import { LiveScanOverlay } from './components/LiveScanOverlay';
 import { ScannedFacesBar } from './components/ScannedFacesBar';
 import { SolvingMoveHint } from './components/SolvingMoveHint';
 import { SolvingCubeAROverlay } from './components/SolvingCubeAROverlay';
@@ -15,7 +14,6 @@ import { ScanReadyOverlay } from './components/ScanReadyOverlay';
 import { useCubeApp } from './hooks/useCubeApp';
 import { useWebcam } from './hooks/useWebcam';
 import { COLOR_HEX, COLOR_LEARN_ORDER } from './lib/vision/colorReference';
-import { isCompactViewport } from './lib/vision/guideOverlay';
 import { faceletToFaceMap } from './lib/cube/state';
 import type { FaceId, StickerColor } from './types';
 import './styles/global.css';
@@ -99,7 +97,6 @@ export default function App() {
 
   const colorLearnTarget = COLOR_LEARN_ORDER[state.colorLearnIndex] ?? 'R';
 
-  const compactViewport = isCompactViewport(viewportSize.width);
   const isBooting = state.phase === 'loading' || !webcamState.isReady;
   const hasError = Boolean(state.error || webcamState.error);
   const isComputing = state.phase === 'computing';
@@ -198,15 +195,6 @@ export default function App() {
               viewportWidth={viewportSize.width}
               viewportHeight={viewportSize.height}
             />
-
-            {!compactViewport && (
-              <LiveScanOverlay
-                phase={state.phase}
-                knownFaces={state.knownFaces}
-                progress={state.liveScanProgress}
-                rescanTargetFace={state.rescanTargetFace}
-              />
-            )}
 
             <SolvingCubeAROverlay
               active={isSolving && Boolean(currentMove)}
