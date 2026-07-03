@@ -37,11 +37,26 @@ describe('relative face color classification', () => {
     expect(colors.some((c) => c === 'R' || c === '?')).toBe(true);
   });
 
-  it('never reads red or orange from camera — always deferred', () => {
+  it('defers red/orange on periphery but classifies warm center', () => {
     resetColorReferences();
     const warmOrange: [number, number, number] = [235, 140, 75];
     const warmRed: [number, number, number] = [220, 90, 80];
     expect(classifyCell(...warmOrange)).toBe('?');
     expect(classifyCell(...warmRed)).toBe('?');
+
+    const faceWithOrangeCenter: [number, number, number][] = [
+      [255, 0, 0],
+      [255, 0, 0],
+      [255, 0, 0],
+      [255, 0, 0],
+      warmOrange,
+      [255, 0, 0],
+      [255, 0, 0],
+      [255, 0, 0],
+      [255, 0, 0],
+    ];
+    const colors = classifyFaceRelative(faceWithOrangeCenter);
+    expect(colors[4]).toBe('O');
+    expect(colors.filter((_, i) => i !== 4).every((c) => c !== 'R' && c !== 'O')).toBe(true);
   });
 });

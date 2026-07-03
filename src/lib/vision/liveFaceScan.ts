@@ -1,7 +1,7 @@
 import { identifyFaceFromCenter, getFaceCenterColor } from '../cube/colors';
 import type { FaceId, ReadColor, StickerColor } from '../../types';
 import { isKnownColor } from './readColorUtils';
-import { wasLastCenterWarm } from './colorClassifier';
+import { inferWarmFaceIdFromCenterRgb, isWarmRedOrangeHue, wasLastCenterWarm } from './colorClassifier';
 
 /** Periphery cells only — center is used for face ID and may jitter */
 const PERIPHERY_INDICES = [0, 1, 2, 3, 5, 6, 7, 8] as const;
@@ -11,6 +11,28 @@ const MAX_READINGS_PER_FACE = 10;
 const SAME_FACE_PERIPHERY_MATCHES = 6;
 const STABILITY_JITTER_MATCHES = 5;
 const MIN_COMPARABLE_CELLS = 5;
+const WARM_CENTER_RGB_DRIFT = 40;
+
+function isWarmCenterHold(colors: ReadColor[], anchor: ReadColor[]): boolean {
+  const c = colors[4];
+  const a = anchor[4];
+  if (!isKnownColor(c) || !isKnownColor(a) || c !== a) return false;
+  return c === 'R' || c === 'O';
+}
+
+function isWarmCenterRgbStable(
+  current: [number, number, number] | null,
+  anchor: [number, number, number] | null,
+): boolean {
+  if (!current || !anchor) return false;
+  if (!isWarmRedOrangeHue(current[0], current[1], current[2])) return false;
+  if (!isWarmRedOrangeHue(anchor[0], anchor[1], anchor[2])) return false;
+  const drift =
+    Math.abs(current[0] - anchor[0]) +
+    Math.abs(current[1] - anchor[1]) +
+    Math.abs(current[2] - anchor[2]);
+  return drift <= WARM_CENTER_RGB_DRIFT;
+}
 
 export interface LiveScanSnapshot {
   faces: Map<FaceId, ReadColor[]>;
@@ -166,6 +188,32 @@ function pickMissingWarmFace(faces: Map<FaceId, ReadColor[]>): FaceId | null {
   return null;
 }
 
+function latestCenterRgb(
+  medianHistory: [number, number, number][][],
+  latestMedians: [number, number, number][] | null,
+): [number, number, number] | null {
+  if (latestMedians && latestMedians.length === 9) return latestMedians[4]!;
+  const last = medianHistory[medianHistory.length - 1];
+  if (last && last.length === 9) return last[4]!;
+  return null;
+}
+
+function inferWarmFaceFromCenter(
+  voted: ReadColor[],
+  history: ReadColor[][],
+  centerRgb: [number, number, number] | null,
+): FaceId | null {
+  const centerCandidates: (ReadColor | null)[] = [majorityVoteCenter(history), voted[4] ?? '?'];
+  for (const center of centerCandidates) {
+    if (center === null || !isKnownColor(center)) continue;
+    const faceId = identifyFaceFromCenter(center);
+    if (faceId) return faceId;
+  }
+
+  if (!centerRgb) return null;
+  return inferWarmFaceIdFromCenterRgb(centerRgb[0], centerRgb[1], centerRgb[2]);
+}
+
 /** Already-scanned face held in view — allow a steady hold to replace the capture. */
 function pickUpdateTarget(
   colors: ReadColor[],
@@ -191,26 +239,19 @@ function pickFaceIdForCapture(
   faces: Map<FaceId, ReadColor[]>,
   history: ReadColor[][],
   rescanTarget: FaceId | null,
+  centerRgb: [number, number, number] | null,
 ): FaceId | null {
   if (findStoredMatch(voted, faces)) return null;
 
   let candidate: FaceId | null = null;
-
-  const centerCandidates: (ReadColor | null)[] = [
-    majorityVoteCenter(history),
-    voted[4] ?? '?',
-  ];
-  for (const center of centerCandidates) {
-    if (center === null || !isKnownColor(center)) continue;
-    const faceId = identifyFaceFromCenter(center);
-    if (faceId && !faces.has(faceId)) {
-      candidate = faceId;
-      break;
-    }
+  const warmFaceId = inferWarmFaceFromCenter(voted, history, centerRgb);
+  if (warmFaceId && !faces.has(warmFaceId)) {
+    candidate = warmFaceId;
   }
 
   if (!candidate && wasLastCenterWarm()) {
-    candidate = pickMissingWarmFace(faces);
+    const missing = pickMissingWarmFace(faces);
+    if (missing && !faces.has(missing)) candidate = missing;
   }
 
   if (rescanTarget) {
@@ -299,6 +340,7 @@ export class LiveFaceAccumulator {
   private pendingMedianReadings: [number, number, number][][] = [];
   private stableSinceMs: number | null = null;
   private stabilityAnchor: ReadColor[] | null = null;
+  private stabilityAnchorCenterRgb: [number, number, number] | null = null;
   private rescanTarget: FaceId | null = null;
 
   reset(): void {
@@ -308,6 +350,7 @@ export class LiveFaceAccumulator {
     this.pendingMedianReadings = [];
     this.stableSinceMs = null;
     this.stabilityAnchor = null;
+    this.stabilityAnchorCenterRgb = null;
     this.rescanTarget = null;
   }
 
@@ -317,6 +360,7 @@ export class LiveFaceAccumulator {
     this.pendingMedianReadings = [];
     this.stableSinceMs = null;
     this.stabilityAnchor = null;
+    this.stabilityAnchorCenterRgb = null;
   }
 
   setRescanTarget(faceId: FaceId | null): void {
@@ -329,6 +373,7 @@ export class LiveFaceAccumulator {
     this.pendingMedianReadings = [];
     this.stableSinceMs = null;
     this.stabilityAnchor = null;
+    this.stabilityAnchorCenterRgb = null;
   }
 
   getRescanTarget(): FaceId | null {
@@ -375,6 +420,7 @@ export class LiveFaceAccumulator {
     if (!colors || colors.length !== 9) {
       this.stableSinceMs = null;
       this.stabilityAnchor = null;
+      this.stabilityAnchorCenterRgb = null;
       this.pendingReadings = [];
       this.pendingMedianReadings = [];
       return empty;
@@ -388,6 +434,7 @@ export class LiveFaceAccumulator {
     if (this.rescanTarget && storedMatch && storedMatch !== this.rescanTarget) {
       this.stableSinceMs = null;
       this.stabilityAnchor = null;
+      this.stabilityAnchorCenterRgb = null;
       this.pendingReadings = [];
       this.pendingMedianReadings = [];
       return {
@@ -401,13 +448,20 @@ export class LiveFaceAccumulator {
     const anchorMatch = this.stabilityAnchor
       ? countMatchingKnownCells(colors, this.stabilityAnchor)
       : { matches: 0, comparable: 0 };
+    const centerRgb = medians && medians.length === 9 ? medians[4]! : null;
+    const warmCenterHold =
+      this.stabilityAnchor !== null &&
+      (isWarmCenterHold(colors, this.stabilityAnchor) ||
+        isWarmCenterRgbStable(centerRgb, this.stabilityAnchorCenterRgb));
 
     if (
       !this.stabilityAnchor ||
-      anchorMatch.comparable < MIN_COMPARABLE_CELLS ||
-      anchorMatch.matches < STABILITY_JITTER_MATCHES
+      (!warmCenterHold &&
+        (anchorMatch.comparable < MIN_COMPARABLE_CELLS ||
+          anchorMatch.matches < STABILITY_JITTER_MATCHES))
     ) {
       this.stabilityAnchor = [...colors];
+      this.stabilityAnchorCenterRgb = centerRgb ? [...centerRgb] : null;
       this.stableSinceMs = nowMs;
       this.pendingReadings = [];
       this.pendingMedianReadings = [];
@@ -451,10 +505,18 @@ export class LiveFaceAccumulator {
         }
         this.stableSinceMs = null;
         this.stabilityAnchor = null;
+        this.stabilityAnchorCenterRgb = null;
         this.pendingReadings = [];
         this.pendingMedianReadings = [];
       } else {
-        const resolvedFaceId = pickFaceIdForCapture(voted, this.faces, history, this.rescanTarget);
+        const captureCenterRgb = latestCenterRgb(this.pendingMedianReadings, medians);
+        const resolvedFaceId = pickFaceIdForCapture(
+          voted,
+          this.faces,
+          history,
+          this.rescanTarget,
+          captureCenterRgb,
+        );
 
         if (resolvedFaceId) {
           const isNew = !this.faces.has(resolvedFaceId);
@@ -472,12 +534,17 @@ export class LiveFaceAccumulator {
           }
           this.stableSinceMs = null;
           this.stabilityAnchor = null;
+          this.stabilityAnchorCenterRgb = null;
           this.pendingReadings = [];
           this.pendingMedianReadings = [];
         } else {
+          const warmFaceId = inferWarmFaceFromCenter(voted, history, captureCenterRgb);
           needsClearerCenter = true;
           needsDeferredWarmFace =
-            wasLastCenterWarm() && !this.faces.has('R') && !this.faces.has('L');
+            wasLastCenterWarm() &&
+            !this.faces.has('R') &&
+            !this.faces.has('L') &&
+            warmFaceId === null;
           this.stableSinceMs = nowMs - STABLE_DURATION_MS + 400;
         }
       }
