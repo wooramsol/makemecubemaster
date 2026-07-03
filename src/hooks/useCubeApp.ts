@@ -551,8 +551,15 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     frameProcessor.current?.setSolvingScanMode(false);
     frameProcessor.current?.disableTracking();
     expectedMoveRef.current = null;
-    beginLiveScan();
-  }, [beginLiveScan]);
+    resetSolvingStepState(solvingStepStateRef.current);
+    enterScanReady();
+    setState((s) => ({
+      ...s,
+      solution: null,
+      solvingFeedback: initialSolvingFeedback,
+      solvingFacelet: '',
+    }));
+  }, [enterScanReady]);
 
   const requestRescanFace = useCallback((faceId: FaceId) => {
     const phase = phaseRef.current;

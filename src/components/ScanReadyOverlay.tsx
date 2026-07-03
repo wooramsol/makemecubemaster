@@ -30,11 +30,9 @@ export function ScanReadyOverlay({
         {savedColors && (
           <p className="scan-ready-sub">Using saved color calibration</p>
         )}
-        <p className="scan-ready-hint">
-          {cubeDetected
-            ? 'Cube detected — press Start to scan all 6 faces'
-            : 'Hold any face of the cube inside the frame'}
-        </p>
+        {!cubeDetected && (
+          <p className="scan-ready-hint">Hold any face of the cube inside the frame</p>
+        )}
         <button type="button" className="capture-button" onClick={onStart}>
           Start scan
         </button>
