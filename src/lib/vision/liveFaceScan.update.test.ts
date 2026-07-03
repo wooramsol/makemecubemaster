@@ -69,15 +69,15 @@ describe('hold to update scanned face', () => {
     seedFaces(acc, [['U', U_FACE]]);
 
     const fView: ReadColor[] = ['G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G'];
-    const snapshot = holdStable(acc, fView);
-
-    expect(snapshot.newlyCaptured).toBe('F');
-    expect(acc.getFaces().has('F')).toBe(true);
-
-    const bView: ReadColor[] = ['B', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B'];
-    const blocked = holdStable(acc, bView);
+    const blocked = holdStable(acc, fView);
 
     expect(blocked.newlyCaptured).toBeNull();
-    expect(acc.getFaces().has('B')).toBe(false);
+    expect(acc.getFaces().has('F')).toBe(false);
+
+    const rView: ReadColor[] = ['R', 'R', 'R', 'R', 'R', 'R', 'R', 'R', 'R'];
+    const snapshot = holdStable(acc, rView);
+
+    expect(snapshot.newlyCaptured).toBe('R');
+    expect(acc.getFaces().has('R')).toBe(true);
   });
 });
