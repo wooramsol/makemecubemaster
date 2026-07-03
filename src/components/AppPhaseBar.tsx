@@ -18,9 +18,14 @@ function stepIndexForPhase(phase: AppPhase): number {
 interface AppPhaseBarProps {
   phase: AppPhase;
   onGoToCalibration?: () => void;
+  onGoToScanning?: () => void;
 }
 
-export function AppPhaseBar({ phase, onGoToCalibration }: AppPhaseBarProps) {
+export function AppPhaseBar({
+  phase,
+  onGoToCalibration,
+  onGoToScanning,
+}: AppPhaseBarProps) {
   if (HIDDEN_PHASES.has(phase)) return null;
 
   const activeIndex = stepIndexForPhase(phase);
@@ -33,6 +38,8 @@ export function AppPhaseBar({ phase, onGoToCalibration }: AppPhaseBarProps) {
           const state =
             index < activeIndex ? 'done' : index === activeIndex ? 'active' : 'pending';
           const isCalibrationLink = index === 0 && activeIndex > 0 && Boolean(onGoToCalibration);
+          const isScanningLink = index === 1 && activeIndex === 2 && Boolean(onGoToScanning);
+          const isLink = isCalibrationLink || isScanningLink;
 
           const content = (
             <>
@@ -45,11 +52,11 @@ export function AppPhaseBar({ phase, onGoToCalibration }: AppPhaseBarProps) {
 
           return (
             <li key={step.label} className="app-phase-bar-item">
-              {isCalibrationLink ? (
+              {isLink ? (
                 <button
                   type="button"
                   className={`app-phase-bar-step app-phase-bar-step--${state} app-phase-bar-step--link`}
-                  onClick={onGoToCalibration}
+                  onClick={isScanningLink ? onGoToScanning : onGoToCalibration}
                   aria-current={state === 'active' ? 'step' : undefined}
                 >
                   {content}

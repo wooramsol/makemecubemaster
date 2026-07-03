@@ -135,7 +135,11 @@ export default function App() {
         <CameraView setVideoRef={setVideoRef} onDimensions={handleDimensions} />
         <div className="app-header">
           <AppTitle />
-          <AppPhaseBar phase={state.phase} onGoToCalibration={resetColorCalibration} />
+          <AppPhaseBar
+            phase={state.phase}
+            onGoToCalibration={resetColorCalibration}
+            onGoToScanning={scanAgainFromSolved}
+          />
         </div>
 
         {!isBooting && !hasError && (
