@@ -165,6 +165,7 @@ export class SolveCubeRenderer {
   private idleAngle = 0;
   private facelet = '';
   private rafId = 0;
+  private animRafId = 0;
   private disposed = false;
   private guideMove: Move | null = null;
   private guideWrong = false;
@@ -225,6 +226,13 @@ export class SolveCubeRenderer {
     return this.animating;
   }
 
+  /** Cancel in-flight move/orient animations (e.g. step skipped or index jumped). */
+  cancelAnimations(): void {
+    cancelAnimationFrame(this.animRafId);
+    this.animRafId = 0;
+    this.animating = false;
+  }
+
   private rebuildCubies(): void {
     for (const cubie of this.cubies) {
       this.cubeRoot.remove(cubie.group);
@@ -275,7 +283,7 @@ export class SolveCubeRenderer {
         this.renderFrame();
 
         if (t < 1) {
-          requestAnimationFrame(tick);
+          this.animRafId = requestAnimationFrame(tick);
         } else {
           pivot.setRotationFromAxisAngle(axis, angle);
           for (const cubie of layer) {
@@ -292,10 +300,11 @@ export class SolveCubeRenderer {
           this.applyMoveToFacelet(move);
           this.rebuildCubies();
           this.animating = false;
+          this.animRafId = 0;
           resolve();
         }
       };
-      requestAnimationFrame(tick);
+      this.animRafId = requestAnimationFrame(tick);
     });
   }
 
@@ -372,15 +381,16 @@ export class SolveCubeRenderer {
         this.renderFrame();
 
         if (t < 1) {
-          requestAnimationFrame(tick);
+          this.animRafId = requestAnimationFrame(tick);
         } else {
           this.cubeRoot.rotation.copy(target);
           this.animating = false;
+          this.animRafId = 0;
           this.renderFrame();
           resolve();
         }
       };
-      requestAnimationFrame(tick);
+      this.animRafId = requestAnimationFrame(tick);
     });
   }
 
@@ -537,7 +547,20 @@ export class SolveCubeRenderer {
   dispose(): void {
     this.disposed = true;
     this.stopIdleSpin();
-    this.rebuildCubies();
+    this.cancelAnimations();
+    this.clearGuide();
+    for (const cubie of this.cubies) {
+      this.cubeRoot.remove(cubie.group);
+      cubie.group.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+        if (mesh.material) {
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          for (const m of mats) m.dispose();
+        }
+      });
+    }
+    this.cubies = [];
     this.renderer.dispose();
   }
 }

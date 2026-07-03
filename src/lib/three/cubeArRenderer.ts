@@ -98,7 +98,7 @@ export class CubeARRenderer {
 
   setRotationProgress(progress: number): void {
     const clamped = Math.max(0, Math.min(1, progress));
-    if (Math.abs(clamped - this.traceProgress) < 0.008) return;
+    if (Math.abs(clamped - this.traceProgress) < 0.025) return;
     this.traceProgress = clamped;
     this.updateArrowProgress();
   }

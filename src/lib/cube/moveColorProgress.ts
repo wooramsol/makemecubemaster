@@ -105,6 +105,45 @@ export function applyMoveToFacelet(facelet: string, move: Move): string {
   return cube.asString();
 }
 
+const MOVE_FACELET_CACHE = new Map<string, string>();
+const AFFECTED_FACES_CACHE = new Map<string, FaceId[]>();
+
+function moveCacheKey(facelet: string, move: Move): string {
+  return `${facelet}:${move}`;
+}
+
+/** Cached applyMoveToFacelet — same facelet+move is reused every vision frame. */
+export function applyMoveToFaceletCached(facelet: string, move: Move): string {
+  const key = moveCacheKey(facelet, move);
+  const cached = MOVE_FACELET_CACHE.get(key);
+  if (cached) return cached;
+  const next = applyMoveToFacelet(facelet, move);
+  if (MOVE_FACELET_CACHE.size > 48) MOVE_FACELET_CACHE.clear();
+  MOVE_FACELET_CACHE.set(key, next);
+  return next;
+}
+
+export function clearMoveFaceletCache(): void {
+  MOVE_FACELET_CACHE.clear();
+  AFFECTED_FACES_CACHE.clear();
+}
+
+function getAffectedFacesForMove(facelet: string, move: Move): FaceId[] {
+  const key = moveCacheKey(facelet, move);
+  const cached = AFFECTED_FACES_CACHE.get(key);
+  if (cached) return cached;
+
+  const afterFacelet = applyMoveToFaceletCached(facelet, move);
+  const affected = ALL_FACES.filter((faceId) => {
+    const before = faceletFaceColors(facelet, faceId);
+    const after = faceletFaceColors(afterFacelet, faceId);
+    return changedIndices(before, after).length > 0;
+  });
+  if (AFFECTED_FACES_CACHE.size > 48) AFFECTED_FACES_CACHE.clear();
+  AFFECTED_FACES_CACHE.set(key, affected);
+  return affected;
+}
+
 export function majorityVoteFaceColors(readings: StickerColor[][]): StickerColor[] | null {
   if (readings.length === 0) return null;
   const result: StickerColor[] = [];
@@ -141,13 +180,6 @@ function unchangedIndices(before: StickerColor[], after: StickerColor[]): number
     if (before[i] === after[i]) idx.push(i);
   }
   return idx;
-}
-
-function faceChangesFromMove(facelet: string, move: Move, faceId: FaceId): number {
-  return changedIndices(
-    faceletFaceColors(facelet, faceId),
-    faceletFaceColors(applyMoveToFacelet(facelet, move), faceId),
-  ).length;
 }
 
 function enumerateOrientations(colors: StickerColor[]): StickerColor[][] {
@@ -271,7 +303,7 @@ export function detectDominantLayerMove(
   let best: { move: Move; progress: number } = { move: expected, progress: 0 };
 
   for (const candidate of candidates) {
-    const afterFl = applyMoveToFacelet(facelet, candidate);
+    const afterFl = applyMoveToFaceletCached(facelet, candidate);
     let sum = 0;
     for (const scanFace of scanFaces) {
       const detected = visibleFaceColors[scanFace];
@@ -298,7 +330,7 @@ function evaluateOneFace(
   tracker: MoveColorTrackerState,
 ): FaceEvalResult {
   const before = faceletFaceColors(facelet, faceId);
-  const after = faceletFaceColors(applyMoveToFacelet(facelet, move), faceId);
+  const after = faceletFaceColors(applyMoveToFaceletCached(facelet, move), faceId);
   const changed = changedIndices(before, after);
   const unchanged = unchangedIndices(before, after);
   if (changed.length === 0) return { progress: 0, completed: false, rejectedWholeCube: false };
@@ -441,7 +473,7 @@ export function evaluateMoveColorProgress(
     }
   }
 
-  const affected = ALL_FACES.filter((f) => faceChangesFromMove(facelet, move, f) > 0);
+  const affected = getAffectedFacesForMove(facelet, move);
   const moveFaceId = moveFace(move);
   const facesToTry =
     detectedFace && affected.includes(detectedFace)
@@ -516,7 +548,7 @@ export function evaluateThreeFaceMoveProgress(
     }
   }
 
-  const affected = ALL_FACES.filter((f) => faceChangesFromMove(facelet, move, f) > 0);
+  const affected = getAffectedFacesForMove(facelet, move);
   const moveFaceId = moveFace(move);
   const visibleIds = Object.keys(visibleFaceColors) as FaceId[];
   const facesToTry = [

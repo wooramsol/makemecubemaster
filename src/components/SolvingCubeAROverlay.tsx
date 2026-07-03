@@ -94,15 +94,14 @@ export function SolvingCubeAROverlay({
   }, [move]);
 
   useEffect(() => {
-    rendererRef.current?.setRotationProgress(rotationProgress);
-  }, [rotationProgress]);
-
-  useEffect(() => {
     if (!active) return;
     let raf = 0;
     const tick = () => {
       const currentPose = poseRef.current ?? heldPoseRef.current;
       const renderer = rendererRef.current;
+      if (renderer) {
+        renderer.setRotationProgress(progressRef.current);
+      }
       if (currentPose && frameWidth && frameHeight && renderer) {
         const aligned = alignPoseToTrackedQuad(currentPose, frameWidth, frameHeight);
         renderer.setFaceColors(liveColorsRef.current, scannedColorsRef.current);

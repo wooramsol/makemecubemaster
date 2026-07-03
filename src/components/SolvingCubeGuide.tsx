@@ -83,8 +83,13 @@ export function SolvingCubeGuide({
 
     const currentMove = moves[currentIndex] ?? null;
     const prevIndex = playedIndexRef.current;
+    const delta = currentIndex - prevIndex;
     playedIndexRef.current = currentIndex;
     const wrong = Boolean(wrongMove);
+
+    // Drop stale queued animations so auto-play / rapid Next cannot backlog work.
+    renderer.cancelAnimations();
+    queueRef.current = Promise.resolve();
 
     const showMoveGuide = async (move: Move | null) => {
       if (rendererRef.current !== renderer) return;
@@ -100,7 +105,7 @@ export function SolvingCubeGuide({
       renderer.renderFrame();
     };
 
-    if (prevIndex >= 0 && currentIndex > prevIndex && currentIndex - prevIndex <= 2) {
+    if (prevIndex >= 0 && delta > 0 && delta <= 2) {
       const completed = moves.slice(prevIndex, currentIndex);
       queueRef.current = queueRef.current.then(async () => {
         if (rendererRef.current !== renderer) return;
@@ -120,7 +125,7 @@ export function SolvingCubeGuide({
       return;
     }
 
-    if (prevIndex > currentIndex && prevIndex - currentIndex <= 2) {
+    if (delta < 0 && -delta <= 2) {
       const undone = moves.slice(currentIndex, prevIndex).reverse();
       queueRef.current = queueRef.current.then(async () => {
         if (rendererRef.current !== renderer) return;

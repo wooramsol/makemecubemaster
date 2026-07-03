@@ -18,6 +18,8 @@ import { getMoveHoldFace, isHoldFaceAligned } from '../lib/cube/moveGuidanceView
 import {
   evaluateThreeFaceMoveProgress,
   applyMoveToFacelet,
+  applyMoveToFaceletCached,
+  clearMoveFaceletCache,
   createMoveColorTrackerState,
   resetMoveColorTracker,
   majorityVoteFaceColors,
@@ -174,6 +176,14 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
   const recentScanMatchRef = useRef<number[]>([]);
   const solvingStepStateRef = useRef(createSolvingStepState());
   const autoPlayEnabledRef = useRef(false);
+  const lastSolvingPaintRef = useRef({
+    tracking: 'searching' as SolvingFeedback['tracking'],
+    wrongMove: null as Move | null,
+    rotationProgress: 0,
+    holdFaceAligned: false,
+    layerTurnValidated: false,
+    stepKey: '',
+  });
 
   const setAutoPlayEnabled = useCallback((enabled: boolean) => {
     autoPlayEnabledRef.current = enabled;
@@ -182,12 +192,14 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
   const syncExpectedMove = useCallback((move: Move | null) => {
     if (move === expectedMoveRef.current) return;
     expectedMoveRef.current = move;
+    clearMoveFaceletCache();
     resetSolvingStepState(solvingStepStateRef.current);
     moveColorTrackerRef.current.requiredHoldFace = move ? getMoveHoldFace(move) : null;
     moveColorTrackerRef.current.stepAnchorFace = move
       ? getMoveHoldFace(move)
       : null;
     frameProcessor.current?.setExpectedMove(move);
+    lastSolvingPaintRef.current.stepKey = '';
   }, []);
 
   const clearSolveTimeout = useCallback(() => {
@@ -752,12 +764,13 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       return;
     }
 
-    setState((s) => ({
-      ...s,
-      currentPose: result.pose ?? (phase === 'solving' ? s.currentPose : null),
-    }));
-
-    if (phase !== 'solving') return;
+    if (phase !== 'solving') {
+      setState((s) => ({
+        ...s,
+        currentPose: result.pose ?? null,
+      }));
+      return;
+    }
 
     const solution = solutionRef.current;
     const expected =
@@ -830,7 +843,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       moveColorTrackerRef.current.sawPreMoveAlignment || colorProgress > 0.18;
     const scanFacelet =
       turnActive && expected && faceletRef.current
-        ? applyMoveToFacelet(faceletRef.current, expected)
+        ? applyMoveToFaceletCached(faceletRef.current, expected)
         : faceletRef.current;
 
     const scanFaceId =
@@ -976,33 +989,53 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
 
     if (result.pose) lastPoseRef.current = result.pose;
 
-    setState((s) => ({
-      ...s,
-      currentPose: result.pose ?? s.currentPose,
-      solvingFeedback: {
+    const stepKey = `${expected ?? ''}:${solution?.currentIndex ?? 0}`;
+    const paint = lastSolvingPaintRef.current;
+    const shouldPaint =
+      paint.tracking !== tracking ||
+      paint.wrongMove !== wrongMove ||
+      paint.holdFaceAligned !== holdFaceAligned ||
+      paint.layerTurnValidated !== stepResult.layerTurnValidated ||
+      paint.stepKey !== stepKey ||
+      Math.abs(paint.rotationProgress - rotationProgress) >= 0.04;
+
+    if (shouldPaint) {
+      lastSolvingPaintRef.current = {
         tracking,
-        rotationProgress,
         wrongMove,
-        visibleFace,
-        faceMatchesMove,
-        liveFaceColors: result.detectedFace?.colors
-          ? toStickerColors(result.detectedFace.colors)
-          : null,
-        visibleFaceColors: result.visibleFaceColors,
-        visibleFaces,
-        stableVisibleFaceColors,
-        poseRotationProgress,
-        handMotionDetected,
-        scanMatch,
-        comparisonFace: colorEval?.comparisonFace ?? null,
-        faceScanInfos,
-        deformationScore: result.shapeMetrics?.deformationScore ?? 0,
-        layerTurnInProgress: stepResult.layerTurnInProgress,
-        sawShapeBreak: stepResult.sawShapeBreak,
-        layerTurnValidated: stepResult.layerTurnValidated,
+        rotationProgress,
         holdFaceAligned,
-      },
-    }));
+        layerTurnValidated: stepResult.layerTurnValidated,
+        stepKey,
+      };
+      setState((s) => ({
+        ...s,
+        currentPose: result.pose ?? s.currentPose,
+        solvingFeedback: {
+          tracking,
+          rotationProgress,
+          wrongMove,
+          visibleFace,
+          faceMatchesMove,
+          liveFaceColors: result.detectedFace?.colors
+            ? toStickerColors(result.detectedFace.colors)
+            : null,
+          visibleFaceColors: result.visibleFaceColors,
+          visibleFaces,
+          stableVisibleFaceColors,
+          poseRotationProgress,
+          handMotionDetected,
+          scanMatch,
+          comparisonFace: colorEval?.comparisonFace ?? null,
+          faceScanInfos,
+          deformationScore: result.shapeMetrics?.deformationScore ?? 0,
+          layerTurnInProgress: stepResult.layerTurnInProgress,
+          sawShapeBreak: stepResult.sawShapeBreak,
+          layerTurnValidated: stepResult.layerTurnValidated,
+          holdFaceAligned,
+        },
+      }));
+    }
 
     if (!expected) return;
 
