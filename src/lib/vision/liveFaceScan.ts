@@ -157,14 +157,18 @@ function finalizeStoredColors(voted: ReadColor[], faceId: FaceId): ReadColor[] {
   return stored;
 }
 
+function resolveCenterFaceId(colors: ReadColor[]): FaceId | null {
+  const center = colors[4];
+  if (!isKnownColor(center)) return null;
+  return identifyFaceFromCenter(center);
+}
+
 function pickFaceIdForCapture(
   voted: ReadColor[],
   faces: Map<FaceId, ReadColor[]>,
   history: ReadColor[][],
   rescanTarget: FaceId | null,
 ): FaceId | null {
-  if (findStoredMatch(voted, faces)) return null;
-
   let candidate: FaceId | null = null;
   const centerCandidates: (ReadColor | null)[] = [majorityVoteCenter(history), voted[4] ?? '?'];
   for (const center of centerCandidates) {
@@ -176,6 +180,14 @@ function pickFaceIdForCapture(
     }
   }
 
+  const peripheryMatch = findStoredMatch(voted, faces);
+  if (peripheryMatch) {
+    const centerFaceId = resolveCenterFaceId(voted);
+    if (!candidate || candidate === peripheryMatch || centerFaceId === peripheryMatch) {
+      return null;
+    }
+  }
+
   if (rescanTarget) {
     return candidate === rescanTarget ? rescanTarget : null;
   }
@@ -183,7 +195,7 @@ function pickFaceIdForCapture(
   return candidate;
 }
 
-/** Already-scanned face held in view — periphery must match stored colors. */
+/** Already-scanned face held in view — periphery must match stored colors and center must agree. */
 function pickUpdateTarget(
   colors: ReadColor[],
   faces: Map<FaceId, ReadColor[]>,
@@ -192,7 +204,23 @@ function pickUpdateTarget(
   const storedMatch = findStoredMatch(colors, faces);
   if (!storedMatch) return null;
   if (rescanTarget && storedMatch !== rescanTarget) return null;
+
+  const centerFaceId = resolveCenterFaceId(colors);
+  if (centerFaceId && centerFaceId !== storedMatch) return null;
+
   return storedMatch;
+}
+
+function isUnscannedCenterHold(
+  colors: ReadColor[],
+  anchor: ReadColor[],
+  faces: Map<FaceId, ReadColor[]>,
+): boolean {
+  const c = colors[4];
+  const a = anchor[4];
+  if (!isKnownColor(c) || !isKnownColor(a) || c !== a) return false;
+  const faceId = identifyFaceFromCenter(c);
+  return faceId !== null && !faces.has(faceId);
 }
 
 export function canonicalizeScannedFaces(
@@ -367,11 +395,15 @@ export class LiveFaceAccumulator {
     const anchorMatch = this.stabilityAnchor
       ? countMatchingPeripheryStability(colors, this.stabilityAnchor)
       : { matches: 0, comparable: 0 };
+    const centerHold = this.stabilityAnchor
+      ? isUnscannedCenterHold(colors, this.stabilityAnchor, this.faces)
+      : false;
 
     if (
       !this.stabilityAnchor ||
-      anchorMatch.comparable < MIN_COMPARABLE_PERIPHERY ||
-      anchorMatch.matches < STABILITY_JITTER_MATCHES
+      (!centerHold &&
+        (anchorMatch.comparable < MIN_COMPARABLE_PERIPHERY ||
+          anchorMatch.matches < STABILITY_JITTER_MATCHES))
     ) {
       this.stabilityAnchor = [...colors];
       this.stableSinceMs = nowMs;

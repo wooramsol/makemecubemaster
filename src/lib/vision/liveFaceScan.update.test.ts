@@ -5,10 +5,6 @@ import { LiveFaceAccumulator, STABLE_DURATION_MS } from './liveFaceScan';
 const U_FACE: ReadColor[] = ['W', 'G', 'W', 'B', 'W', 'R', 'W', 'O', 'W'];
 const U_FACE_WRONG: ReadColor[] = ['W', 'G', 'W', 'B', 'W', 'R', 'W', 'O', '?'];
 
-/** L face — orange center and stickers */
-const L_FACE: ReadColor[] = ['O', 'O', 'O', 'O', 'O', 'O', 'O', 'O', 'O'];
-const L_CENTER_RGB: [number, number, number] = [235, 140, 75];
-
 function seedFaces(acc: LiveFaceAccumulator, entries: [FaceId, ReadColor[]][]): void {
   const internal = acc as unknown as { faces: Map<FaceId, ReadColor[]> };
   for (const [id, colors] of entries) {
@@ -52,19 +48,22 @@ describe('hold to update scanned face', () => {
     expect(acc.getFaces().get('U')).toEqual(U_FACE);
   });
 
-  it('captures L face from orange center before R is scanned', () => {
+  it('captures R face even when white corners resemble a scanned U face', () => {
     const acc = new LiveFaceAccumulator();
+    const uStored: ReadColor[] = ['W', 'W', 'W', 'W', 'W', 'W', 'W', 'W', 'W'];
     seedFaces(acc, [
-      ['U', ['W', 'W', 'W', 'W', 'W', 'W', 'W', 'W', 'W']],
+      ['U', uStored],
       ['F', ['G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G']],
       ['B', ['B', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B']],
       ['D', ['Y', 'Y', 'Y', 'Y', 'Y', 'Y', 'Y', 'Y', 'Y']],
+      ['L', ['O', 'O', 'O', 'O', 'O', 'O', 'O', 'O', 'O']],
     ]);
 
-    const medians = Array.from({ length: 9 }, () => L_CENTER_RGB) as [number, number, number][];
-    const snapshot = holdStable(acc, L_FACE, medians);
+    const rView: ReadColor[] = ['W', 'R', 'W', 'R', 'R', 'R', 'W', 'R', 'W'];
+    const snapshot = holdStable(acc, rView);
 
-    expect(snapshot.newlyCaptured).toBe('L');
-    expect(acc.getFaces().has('L')).toBe(true);
+    expect(snapshot.holdingScannedFace).toBe(false);
+    expect(snapshot.newlyCaptured).toBe('R');
+    expect(acc.getFaces().has('R')).toBe(true);
   });
 });

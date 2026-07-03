@@ -3,14 +3,6 @@ import type { DetectionFeedback, FaceId, ReadColor } from '../types';
 import { getGuideOverlayRect, getPanelBesideGuideStyle } from '../lib/vision/guideOverlay';
 import { FaceColorGrid } from './FaceColorGrid';
 
-const STATUS_LABEL: Record<Exclude<DetectionFeedback['status'], 'stabilizing'>, string> = {
-  searching: '…',
-  detected: 'OK',
-  'weak-read': 'Unclear',
-  captured: '✓',
-  rotate: 'Rotate',
-};
-
 interface DetectionOverlayProps {
   feedback: DetectionFeedback;
   visible: boolean;
@@ -21,6 +13,22 @@ interface DetectionOverlayProps {
   frameHeight: number;
   viewportWidth: number;
   viewportHeight: number;
+}
+
+function statusLabel(feedback: DetectionFeedback): string {
+  if (feedback.status === 'stabilizing' || feedback.status === 'weak-read') {
+    return `Scanning... ${feedback.stableProgress.toFixed(1)}/${feedback.stableTarget}s`;
+  }
+  if (feedback.status === 'searching') {
+    return 'Align face in frame';
+  }
+  if (feedback.status === 'rotate') {
+    return 'Show a different face';
+  }
+  if (feedback.status === 'captured') {
+    return 'Saved';
+  }
+  return 'Hold steady';
 }
 
 export function DetectionOverlay({
@@ -47,7 +55,6 @@ export function DetectionOverlay({
 
   const previewColors =
     feedback.cellColors.length === 9 ? feedback.cellColors : null;
-  const isStabilizing = feedback.status === 'stabilizing';
 
   return (
     <div className="detection-overlay" aria-live="polite">
@@ -63,23 +70,9 @@ export function DetectionOverlay({
         )}
 
         <div className={`detection-status ${feedback.status}`}>
-          {isStabilizing ? (
-            <span className="status-text">
-              Scanning... {feedback.stableProgress.toFixed(1)}/{feedback.stableTarget}s
-            </span>
-          ) : (
-            <>
-              <span className="status-dot" aria-hidden />
-              <span className="status-text">
-                {STATUS_LABEL[feedback.status as Exclude<DetectionFeedback['status'], 'stabilizing'>]}
-              </span>
-              {feedback.status === 'rotate' && (
-                <span className="status-progress">New face</span>
-              )}
-              {feedback.status === 'captured' && lastCapturedFace && (
-                <span className="status-progress">{lastCapturedFace} saved</span>
-              )}
-            </>
+          <span className="status-text">{statusLabel(feedback)}</span>
+          {feedback.status === 'captured' && lastCapturedFace && (
+            <span className="status-progress">{lastCapturedFace}</span>
           )}
         </div>
       </div>

@@ -309,7 +309,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         status = 'captured';
       } else if (uncertainCells >= 4) {
         status = 'weak-read';
-      } else if (stableProgress > 0 && stableProgress < stableTarget) {
+      } else if (!captured && !needsNewFace && stableProgress < stableTarget) {
         status = 'stabilizing';
       } else {
         status = 'detected';
