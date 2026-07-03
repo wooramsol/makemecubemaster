@@ -80,4 +80,21 @@ describe('hold to update scanned face', () => {
     expect(snapshot.newlyCaptured).toBe('R');
     expect(acc.getFaces().has('R')).toBe(true);
   });
+
+  it('waits for the next face center color before stabilizing capture', () => {
+    const acc = new LiveFaceAccumulator();
+    seedFaces(acc, [['U', U_FACE]]);
+
+    const transitional: ReadColor[] = ['Y', 'Y', 'Y', 'Y', 'G', 'Y', 'Y', 'Y', 'Y'];
+    const tooEarly = holdStable(acc, transitional);
+
+    expect(tooEarly.newlyCaptured).toBeNull();
+    expect(tooEarly.stableProgress).toBe(0);
+    expect(acc.getFaces().has('R')).toBe(false);
+
+    const rView: ReadColor[] = ['R', 'R', 'R', 'R', 'R', 'R', 'R', 'R', 'R'];
+    const snapshot = holdStable(acc, rView);
+
+    expect(snapshot.newlyCaptured).toBe('R');
+  });
 });

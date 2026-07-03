@@ -164,6 +164,11 @@ function resolveCenterFaceId(colors: ReadColor[]): FaceId | null {
   return identifyFaceFromCenter(center);
 }
 
+function centerMatchesScanTarget(colors: ReadColor[], target: FaceId): boolean {
+  const centerFaceId = resolveCenterFaceId(colors);
+  return centerFaceId === target;
+}
+
 function pickFaceIdForCapture(
   voted: ReadColor[],
   faces: Map<FaceId, ReadColor[]>,
@@ -452,6 +457,20 @@ export class LiveFaceAccumulator {
         currentFace: updateTarget,
         holdingScannedFace: true,
         needsNewFace: true,
+      };
+    }
+
+    const scanTarget = this.rescanTarget ?? nextExpected;
+    if (scanTarget && !centerMatchesScanTarget(colors, scanTarget)) {
+      this.stableSinceMs = null;
+      this.stabilityAnchor = null;
+      this.pendingReadings = [];
+      this.pendingMedianReadings = [];
+      return {
+        ...empty,
+        currentFace: centerFaceId ?? storedMatch,
+        holdingScannedFace: Boolean(storedMatch && storedMatch !== scanTarget),
+        needsNewFace: Boolean(storedMatch && storedMatch !== scanTarget),
       };
     }
 
