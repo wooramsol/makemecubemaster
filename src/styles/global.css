@@ -29,10 +29,10 @@ body,
   height: 100%;
   background: #000;
   position: relative;
-  --app-title-height: 64px;
+  --app-title-height: 88px;
 }
 
-.app-title {
+.app-header {
   position: absolute;
   top: max(6px, env(safe-area-inset-top));
   left: 50%;
@@ -43,6 +43,12 @@ body,
   text-align: center;
   pointer-events: none;
   user-select: none;
+}
+
+.app-title {
+  width: max-content;
+  max-width: 100%;
+  text-align: center;
 }
 
 .app-title-name {
@@ -68,6 +74,65 @@ body,
   letter-spacing: 0.03em;
   color: rgba(255, 255, 255, 0.62);
   line-height: 1.3;
+}
+
+.app-phase-bar {
+  margin-top: 6px;
+}
+
+.app-phase-bar-list {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  list-style: none;
+  flex-wrap: wrap;
+}
+
+.app-phase-bar-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.app-phase-bar-step--done {
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.app-phase-bar-step--active {
+  color: rgba(255, 255, 255, 0.95);
+  background: rgba(34, 197, 94, 0.22);
+  box-shadow: 0 0 0 1px rgba(134, 239, 172, 0.35);
+}
+
+.app-phase-bar-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  font-size: 9px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.app-phase-bar-step--active .app-phase-bar-num {
+  background: rgba(134, 239, 172, 0.9);
+  color: #052e16;
+}
+
+.app-phase-bar-step--done .app-phase-bar-num {
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .viewport {

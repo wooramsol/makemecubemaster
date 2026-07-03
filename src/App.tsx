@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppTitle } from './components/AppTitle';
+import { AppPhaseBar } from './components/AppPhaseBar';
 import { GuideLayer } from './components/GuideLayer';
 import { CameraView } from './components/CameraView';
 import { ColorLearnOverlay } from './components/ColorLearnOverlay';
@@ -123,7 +124,10 @@ export default function App() {
         ref={viewportRef}
       >
         <CameraView setVideoRef={setVideoRef} onDimensions={handleDimensions} />
-        <AppTitle />
+        <div className="app-header">
+          <AppTitle />
+          <AppPhaseBar phase={state.phase} />
+        </div>
 
         {!isBooting && !hasError && (
           <>
