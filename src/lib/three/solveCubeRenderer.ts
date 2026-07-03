@@ -443,6 +443,38 @@ export class SolveCubeRenderer {
     this.rafId = requestAnimationFrame(spin);
   }
 
+  /** Centered solved-cube spin with a lub-dub heartbeat scale. */
+  startCelebrationAnim(): void {
+    this.setGuideView();
+    this.cubeRoot.rotation.set(0.38, 0.75, 0.08);
+    this.cubeRoot.scale.setScalar(1);
+
+    const animate = (now: number) => {
+      if (this.disposed) return;
+      if (!this.animating) {
+        const t = now * 0.001;
+        this.idleAngle += 0.016;
+        this.cubeRoot.rotation.y = this.idleAngle;
+        this.cubeRoot.rotation.x = 0.32 + Math.sin(t * 0.65) * 0.14;
+        this.cubeRoot.rotation.z = Math.sin(t * 0.4) * 0.06;
+
+        const beat = (t * 1.15) % 1;
+        let pulse = 1;
+        if (beat < 0.14) {
+          pulse = 1 + 0.11 * Math.sin((beat / 0.14) * Math.PI);
+        } else if (beat < 0.26) {
+          pulse = 1 + 0.065 * Math.sin(((beat - 0.14) / 0.12) * Math.PI);
+        }
+        this.cubeRoot.scale.setScalar(pulse);
+      }
+      this.renderFrame();
+      this.rafId = requestAnimationFrame(animate);
+    };
+
+    cancelAnimationFrame(this.rafId);
+    this.rafId = requestAnimationFrame(animate);
+  }
+
   stopIdleSpin(): void {
     cancelAnimationFrame(this.rafId);
     this.rafId = 0;

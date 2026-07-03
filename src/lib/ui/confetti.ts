@@ -1,0 +1,145 @@
+interface ConfettiParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  w: number;
+  h: number;
+  rot: number;
+  spin: number;
+  color: string;
+  life: number;
+  maxLife: number;
+}
+
+const CONFETTI_COLORS = [
+  '#ff4d6d',
+  '#ffd166',
+  '#06d6a0',
+  '#4cc9f0',
+  '#9b5de5',
+  '#f72585',
+  '#ffffff',
+];
+
+function randomColor(): string {
+  return CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)]!;
+}
+
+function spawnBurst(
+  particles: ConfettiParticle[],
+  originX: number,
+  originY: number,
+  count: number,
+): void {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 4 + Math.random() * 10;
+    particles.push({
+      x: originX,
+      y: originY,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 6 - Math.random() * 4,
+      w: 6 + Math.random() * 8,
+      h: 4 + Math.random() * 6,
+      rot: Math.random() * Math.PI,
+      spin: (Math.random() - 0.5) * 0.35,
+      color: randomColor(),
+      life: 0,
+      maxLife: 90 + Math.random() * 70,
+    });
+  }
+}
+
+/** Canvas confetti bursts for celebration moments. Returns cleanup. */
+export function runConfetti(canvas: HTMLCanvasElement, durationMs = 6000): () => void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return () => undefined;
+
+  let width = 0;
+  let height = 0;
+  let rafId = 0;
+  let disposed = false;
+  const particles: ConfettiParticle[] = [];
+  const startMs = performance.now();
+  let nextBurstMs = 0;
+  let burstIndex = 0;
+
+  const resize = () => {
+    const rect = canvas.getBoundingClientRect();
+    width = Math.max(1, rect.width);
+    height = Math.max(1, rect.height);
+    canvas.width = Math.floor(width * devicePixelRatio);
+    canvas.height = Math.floor(height * devicePixelRatio);
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  };
+
+  const burst = () => {
+    const cx = width * (0.25 + Math.random() * 0.5);
+    const cy = height * (0.2 + Math.random() * 0.25);
+    spawnBurst(particles, cx, cy, 70 + Math.floor(Math.random() * 40));
+    spawnBurst(particles, width * 0.5, height * 0.35, 50);
+  };
+
+  const tick = (now: number) => {
+    if (disposed) return;
+
+    const elapsed = now - startMs;
+    if (elapsed >= durationMs && particles.length === 0) {
+      ctx.clearRect(0, 0, width, height);
+      return;
+    }
+
+    if (elapsed < durationMs && now >= nextBurstMs) {
+      burst();
+      burstIndex++;
+      nextBurstMs = now + (burstIndex < 4 ? 280 + Math.random() * 220 : 900);
+    }
+
+    ctx.clearRect(0, 0, width, height);
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i]!;
+      p.life++;
+      p.vy += 0.22;
+      p.vx *= 0.992;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.spin;
+
+      if (p.life > p.maxLife || p.y > height + 40) {
+        particles.splice(i, 1);
+        continue;
+      }
+
+      const alpha = Math.min(1, (p.maxLife - p.life) / 30);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+
+    if (elapsed < durationMs || particles.length > 0) {
+      rafId = requestAnimationFrame(tick);
+    }
+  };
+
+  resize();
+  burst();
+  burstIndex = 1;
+  nextBurstMs = startMs + 350;
+  rafId = requestAnimationFrame(tick);
+
+  const ro = new ResizeObserver(resize);
+  ro.observe(canvas);
+
+  return () => {
+    disposed = true;
+    cancelAnimationFrame(rafId);
+    ro.disconnect();
+    ctx.clearRect(0, 0, width, height);
+  };
+}

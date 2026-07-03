@@ -8,6 +8,7 @@ import { LiveScanOverlay } from './components/LiveScanOverlay';
 import { ScannedFacesBar } from './components/ScannedFacesBar';
 import { SolvingMoveHint } from './components/SolvingMoveHint';
 import { SolvingCubeAROverlay } from './components/SolvingCubeAROverlay';
+import { SolvedCelebration } from './components/SolvedCelebration';
 import { LoadingScreen } from './components/LoadingScreen';
 import { ScanReadyOverlay } from './components/ScanReadyOverlay';
 import { useCubeApp } from './hooks/useCubeApp';
@@ -90,6 +91,7 @@ export default function App() {
   const hasError = Boolean(state.error || webcamState.error);
   const isComputing = state.phase === 'computing';
   const isSolving = state.phase === 'solving';
+  const isSolved = state.phase === 'solved';
 
   const totalSteps = state.solution?.moves.length ?? 0;
   const currentStep = (state.solution?.currentIndex ?? 0) + 1;
@@ -126,7 +128,7 @@ export default function App() {
   return (
     <main className="app">
       <div
-        className={`viewport${state.phase === 'liveScan' ? ' viewport--scanning' : ''}${isSolving ? ' viewport--solving' : ''}`}
+        className={`viewport${state.phase === 'liveScan' ? ' viewport--scanning' : ''}${isSolving ? ' viewport--solving' : ''}${isSolved ? ' viewport--solved' : ''}`}
         ref={viewportRef}
       >
         <CameraView setVideoRef={setVideoRef} onDimensions={handleDimensions} />
@@ -221,10 +223,8 @@ export default function App() {
               />
             )}
 
-            {state.phase === 'solved' && (
-              <div className="solved-banner">
-                <p>Done</p>
-              </div>
+            {isSolved && (
+              <SolvedCelebration visible facelet={state.solvingFacelet || null} />
             )}
           </>
         )}
