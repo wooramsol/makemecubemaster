@@ -37,12 +37,16 @@ describe('relative face color classification', () => {
     expect(colors.some((c) => c === 'R' || c === '?')).toBe(true);
   });
 
-  it('defers red/orange on periphery but classifies warm center', () => {
+  it('classifies red and orange like other sticker colors', () => {
     resetColorReferences();
     const warmOrange: [number, number, number] = [235, 140, 75];
     const warmRed: [number, number, number] = [220, 90, 80];
-    expect(classifyCell(...warmOrange)).toBe('?');
-    expect(classifyCell(...warmRed)).toBe('?');
+    const orangeRead = classifyCell(...warmOrange);
+    const redRead = classifyCell(...warmRed);
+    expect(orangeRead).not.toBe('?');
+    expect(redRead).not.toBe('?');
+    expect(orangeRead === 'R' || orangeRead === 'O').toBe(true);
+    expect(redRead === 'R' || redRead === 'O').toBe(true);
 
     const faceWithOrangeCenter: [number, number, number][] = [
       [255, 0, 0],
@@ -56,7 +60,7 @@ describe('relative face color classification', () => {
       [255, 0, 0],
     ];
     const colors = classifyFaceRelative(faceWithOrangeCenter);
-    expect(colors[4]).toBe('O');
-    expect(colors.filter((_, i) => i !== 4).every((c) => c !== 'R' && c !== 'O')).toBe(true);
+    expect(colors.every((c) => c !== '?')).toBe(true);
+    expect(colors.filter((c) => c === 'R').length).toBeGreaterThan(0);
   });
 });

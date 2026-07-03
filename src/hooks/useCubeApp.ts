@@ -83,7 +83,6 @@ export interface CubeAppState {
   colorLearnError: string | null;
   colorsCalibrated: boolean;
   liveScanNeedsClearerCenter: boolean;
-  liveScanNeedsDeferredWarmFace: boolean;
   rescanTargetFace: FaceId | null;
   lastCapturedFace: FaceId | null;
   solvingFeedback: SolvingFeedback;
@@ -139,7 +138,6 @@ const initialState: CubeAppState = {
   colorLearnError: null,
   colorsCalibrated: false,
   liveScanNeedsClearerCenter: false,
-  liveScanNeedsDeferredWarmFace: false,
   rescanTargetFace: null,
   lastCapturedFace: null,
   solvingFeedback: initialSolvingFeedback,
@@ -353,7 +351,6 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       colorsCalibrated: false,
       detectionFeedback: initialFeedback,
       liveScanNeedsClearerCenter: false,
-      liveScanNeedsDeferredWarmFace: false,
       rescanTargetFace: null,
     }));
     frameProcessor.current?.disableTracking();
@@ -376,7 +373,6 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       lastCapturedFace: null,
       detectionFeedback: initialFeedback,
       liveScanNeedsClearerCenter: false,
-      liveScanNeedsDeferredWarmFace: false,
       rescanTargetFace: null,
     }));
     frameProcessor.current?.disableTracking();
@@ -399,7 +395,6 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       lastCapturedFace: null,
       detectionFeedback: initialFeedback,
       liveScanNeedsClearerCenter: false,
-      liveScanNeedsDeferredWarmFace: false,
       rescanTargetFace: null,
     }));
     frameProcessor.current?.disableTracking();
@@ -580,7 +575,6 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       liveScanProgress: faces.size / 6,
       lastCapturedFace: null,
       liveScanNeedsClearerCenter: false,
-      liveScanNeedsDeferredWarmFace: false,
       detectionFeedback: {
         ...initialFeedback,
         status: 'searching',
@@ -712,7 +706,6 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         currentVisibleFace: snapshot.currentFace,
         liveScanProgress: snapshot.knownFaces.length / 6,
         liveScanNeedsClearerCenter: snapshot.needsClearerCenter,
-        liveScanNeedsDeferredWarmFace: snapshot.needsDeferredWarmFace,
         rescanTargetFace: snapshot.rescanTarget,
         lastCapturedFace: snapshot.newlyCaptured ?? snapshot.faceUpdated ?? prev.lastCapturedFace,
         detectionFeedback: buildFeedback(

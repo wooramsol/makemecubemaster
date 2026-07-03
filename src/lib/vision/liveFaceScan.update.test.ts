@@ -5,8 +5,8 @@ import { LiveFaceAccumulator, STABLE_DURATION_MS } from './liveFaceScan';
 const U_FACE: ReadColor[] = ['W', 'G', 'W', 'B', 'W', 'R', 'W', 'O', 'W'];
 const U_FACE_WRONG: ReadColor[] = ['W', 'G', 'W', 'B', 'W', 'R', 'W', 'O', '?'];
 
-/** L face — orange center, periphery deferred */
-const L_FACE: ReadColor[] = ['?', '?', '?', '?', 'O', '?', '?', '?', '?'];
+/** L face — orange center and stickers */
+const L_FACE: ReadColor[] = ['O', 'O', 'O', 'O', 'O', 'O', 'O', 'O', 'O'];
 const L_CENTER_RGB: [number, number, number] = [235, 140, 75];
 
 function seedFaces(acc: LiveFaceAccumulator, entries: [FaceId, ReadColor[]][]): void {
@@ -65,7 +65,6 @@ describe('hold to update scanned face', () => {
     const snapshot = holdStable(acc, L_FACE, medians);
 
     expect(snapshot.newlyCaptured).toBe('L');
-    expect(snapshot.needsDeferredWarmFace).toBe(false);
     expect(acc.getFaces().has('L')).toBe(true);
   });
 });

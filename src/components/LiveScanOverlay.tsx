@@ -9,7 +9,6 @@ interface LiveScanOverlayProps {
   rescanTargetFace?: FaceId | null;
   needsNewFace?: boolean;
   needsClearerCenter?: boolean;
-  needsDeferredWarmFace?: boolean;
   isUpdatingScan?: boolean;
   onResetColors?: () => void;
 }
@@ -21,7 +20,6 @@ export function LiveScanOverlay({
   rescanTargetFace = null,
   needsNewFace = false,
   needsClearerCenter = false,
-  needsDeferredWarmFace = false,
   isUpdatingScan = false,
   onResetColors,
 }: LiveScanOverlayProps) {
@@ -56,10 +54,7 @@ export function LiveScanOverlay({
       {isUpdatingScan && (
         <p className="calibration-hint">Hold steady — updating this face</p>
       )}
-      {needsDeferredWarmFace && (
-        <p className="calibration-hint">Scan white / yellow / green / blue faces first</p>
-      )}
-      {needsClearerCenter && !needsNewFace && !needsDeferredWarmFace && !isUpdatingScan && (
+      {needsClearerCenter && !needsNewFace && !isUpdatingScan && (
         <p className="calibration-hint">Hold steady — reading colors</p>
       )}
       {onResetColors && (

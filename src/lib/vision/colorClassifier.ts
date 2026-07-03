@@ -17,33 +17,6 @@ const CONFIDENCE_MARGIN = 0.016;
 
 const ALL_COLORS: StickerColor[] = ['R', 'O', 'Y', 'G', 'B', 'W'];
 
-let lastCenterWarm = false;
-
-/** Center pixel was in the red/orange hue band (face ID deferred until constraints allow). */
-export function wasLastCenterWarm(): boolean {
-  return lastCenterWarm;
-}
-
-export function resetLastCenterWarm(): void {
-  lastCenterWarm = false;
-}
-
-/** Warm red-orange band — used for R/L face capture, not for committing sticker color. */
-export function isWarmRedOrangeHue(r: number, g: number, b: number): boolean {
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  if (max < 55) return false;
-  if (max - min < 28) return false;
-  return r > b + 12 && r >= g - 30;
-}
-
-export function deferRedOrangeInReads(colors: ReadColor[]): ReadColor[] {
-  return colors.map((c, index) => {
-    if (index === 4 && isKnownColor(c)) return c;
-    return c === 'R' || c === 'O' ? '?' : c;
-  });
-}
-
 const FALLBACK_LAB: Record<StickerColor, [number, number, number]> = {
   W: [95, 0, 0],
   Y: [88, -4, 82],
@@ -139,24 +112,6 @@ function classifyByLab(r: number, g: number, b: number): StickerColor {
   return best.color;
 }
 
-/** Center color identifies the physical face — commit R/O (periphery stays deferred). */
-export function classifyCenterCell(r: number, g: number, b: number): StickerColor {
-  lastCenterWarm = isWarmRedOrangeHue(r, g, b);
-  if (isColorsCalibrated()) {
-    return classifyByLab(r, g, b);
-  }
-  return classifyRelativeSticker(r, g, b);
-}
-
-/** Infer R vs L face when the center is in the warm red-orange band. */
-export function inferWarmFaceIdFromCenterRgb(r: number, g: number, b: number): FaceId | null {
-  if (!isWarmRedOrangeHue(r, g, b)) return null;
-  const center = classifyCenterCell(r, g, b);
-  if (center === 'R') return 'R';
-  if (center === 'O') return 'L';
-  return null;
-}
-
 function isGapPixel(r: number, g: number, b: number): boolean {
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
@@ -245,9 +200,6 @@ function classifyCellRelative(r: number, g: number, b: number): ReadColor {
 
   if (margin < CONFIDENCE_MARGIN) return '?';
 
-  // Never commit red/orange from camera — infer later from cube constraints.
-  if (best.color === 'R' || best.color === 'O') return '?';
-
   return best.color;
 }
 
@@ -255,9 +207,7 @@ function classifyCellRelative(r: number, g: number, b: number): ReadColor {
 export function classifyFaceRelative(
   rgbs: ReadonlyArray<readonly [number, number, number]>,
 ): ReadColor[] {
-  return rgbs.map(([r, g, b], index) =>
-    index === 4 ? classifyCenterCell(r, g, b) : classifyCellRelative(r, g, b),
-  );
+  return rgbs.map(([r, g, b]) => classifyCellRelative(r, g, b));
 }
 
 export function classifySticker(r: number, g: number, b: number): StickerColor {
@@ -492,13 +442,10 @@ export function sampleFaceCapture(
   if (!isColorsCalibrated()) {
     const adjusted = prepareMediansForClassification(medians);
     return {
-      colors: deferRedOrangeInReads(classifyFaceRelative(adjusted)),
+      colors: classifyFaceRelative(adjusted),
       medians,
     };
   }
-
-  const center = medians[4]!;
-  lastCenterWarm = isWarmRedOrangeHue(center[0], center[1], center[2]);
 
   const colors: ReadColor[] = [];
   for (let row = 0; row < 3; row++) {
@@ -512,7 +459,7 @@ export function sampleFaceCapture(
     }
   }
 
-  return { colors: deferRedOrangeInReads(colors), medians };
+  return { colors, medians };
 }
 
 export function sampleFaceColors(
