@@ -11,6 +11,7 @@ interface SolvingCubeGuideProps {
   moves: Move[];
   currentIndex: number;
   wrongMove: Move | null;
+  compact?: boolean;
 }
 
 function faceletBeforeMoves(facelet: string, completed: Move[]): string {
@@ -31,6 +32,7 @@ export function SolvingCubeGuide({
   moves,
   currentIndex,
   wrongMove,
+  compact = false,
 }: SolvingCubeGuideProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -43,7 +45,7 @@ export function SolvingCubeGuide({
     if (!canvas) return;
 
     const renderer = new SolveCubeRenderer(canvas);
-    renderer.setGuideView();
+    renderer.setGuideView(compact);
     rendererRef.current = renderer;
     playedIndexRef.current = -1;
 
@@ -52,6 +54,10 @@ export function SolvingCubeGuide({
       rendererRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    rendererRef.current?.setGuideView(compact);
+  }, [compact]);
 
   useEffect(() => {
     const wrap = wrapRef.current;

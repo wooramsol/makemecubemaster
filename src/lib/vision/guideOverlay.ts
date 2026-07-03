@@ -183,7 +183,7 @@ export function getPanelBesideGuideStyle(
   gap = 10,
   minWidth = 148,
   widthRatio = 0.36,
-): { left: string; top: string; transform: string; maxWidth: string } {
+): { left: string; top: string; transform: string; maxWidth: string; width: string } {
   const width = Math.min(panelMaxWidth, Math.max(minWidth, viewportWidth * widthRatio));
   const left = Math.min(guideRect.left + guideRect.width + gap, viewportWidth - width - 8);
   const panelHeight = 200;
@@ -196,6 +196,7 @@ export function getPanelBesideGuideStyle(
     top: `${top}px`,
     transform: 'translateY(-50%)',
     maxWidth: `${width}px`,
+    width: `${width}px`,
   };
 }
 

@@ -46,7 +46,7 @@ export function SolvingMoveHint({
     if (!compact) return base;
     return {
       ...base,
-      '--solving-cube-height': `${Math.round(viewportHeight / 3)}px`,
+      '--solving-cube-height': `${Math.round(viewportHeight * 0.26)}px`,
     } as CSSProperties;
   }, [viewportWidth, viewportHeight, compact]);
 
@@ -101,6 +101,7 @@ export function SolvingMoveHint({
             moves={moves}
             currentIndex={currentIndex}
             wrongMove={wrongMove}
+            compact={compact}
           />
         </div>
 

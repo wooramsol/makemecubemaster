@@ -7,7 +7,7 @@ import {
   type ColorLearnSample,
 } from '../lib/vision/colorReference';
 import { useConfirmKey } from '../hooks/useConfirmKey';
-import { getGuideOverlayRect, getPanelBelowGuideStyle } from '../lib/vision/guideOverlay';
+import { getGuideOverlayRect, getPanelBelowGuideStyle, isCompactViewport } from '../lib/vision/guideOverlay';
 import { KeyboardHint } from './KeyboardHint';
 
 interface ColorLearnOverlayProps {
@@ -40,6 +40,7 @@ export function ColorLearnOverlay({
   onConfirm,
 }: ColorLearnOverlayProps) {
   const target: StickerColor = COLOR_LEARN_ORDER[stepIndex] ?? 'R';
+  const compact = isCompactViewport(viewportWidth);
   useConfirmKey(onConfirm, visible && ready);
 
   const panelStyle = useMemo(() => {
@@ -75,7 +76,7 @@ export function ColorLearnOverlay({
         )}
 
         <button type="button" className="capture-button capture-button--primary" disabled={!ready} onClick={onConfirm}>
-          {ready ? 'Confirm' : 'Hold steady…'}
+          {compact || ready ? 'Confirm' : 'Hold steady…'}
         </button>
         <KeyboardHint action="confirm" tapAction="confirm" />
         {error && <p className="color-learn-error">{error}</p>}

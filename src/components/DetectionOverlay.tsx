@@ -15,7 +15,7 @@ interface DetectionOverlayProps {
   viewportHeight: number;
 }
 
-function statusLabel(feedback: DetectionFeedback): string {
+function statusLabel(feedback: DetectionFeedback, lastCapturedFace: FaceId | null): string {
   if (feedback.status === 'stabilizing' || feedback.status === 'weak-read') {
     return `Scanning... ${feedback.stableProgress.toFixed(1)}/${feedback.stableTarget}s`;
   }
@@ -26,7 +26,7 @@ function statusLabel(feedback: DetectionFeedback): string {
     return 'Show a different face';
   }
   if (feedback.status === 'captured') {
-    return 'Saved';
+    return lastCapturedFace ? `Saved · ${lastCapturedFace}` : 'Saved';
   }
   return 'Hold steady';
 }
@@ -59,21 +59,20 @@ export function DetectionOverlay({
   return (
     <div className="detection-overlay" aria-live="polite">
       <div className="scan-ui-panel scan-ui-panel--live" style={panelStyle}>
-        {previewColors && (
-          <div className="scan-live-preview">
+        <div className="scan-live-preview">
+          {previewColors ? (
             <FaceColorGrid
               colors={previewColors}
               variant="overlay"
               orientation="mirror"
             />
-          </div>
-        )}
+          ) : (
+            <div className="scan-live-preview-empty" aria-hidden="true" />
+          )}
+        </div>
 
         <div className={`detection-status ${feedback.status}`}>
-          <span className="status-text">{statusLabel(feedback)}</span>
-          {feedback.status === 'captured' && lastCapturedFace && (
-            <span className="status-progress">{lastCapturedFace}</span>
-          )}
+          <span className="status-text">{statusLabel(feedback, lastCapturedFace)}</span>
         </div>
       </div>
     </div>

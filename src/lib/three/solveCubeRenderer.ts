@@ -311,12 +311,16 @@ export class SolveCubeRenderer {
 
   /**
    * Fixed front camera for the solving guide (slightly above cube center).
-   * Far enough back that the whole cube plus rotation arrows stay in frame
-   * even on a narrow portrait panel.
+   * Compact mode zooms in to reduce letterboxing in short mobile panels.
    */
-  setGuideView(): void {
-    this.camera.position.set(0, 2.4, 9.6);
-    this.camera.fov = 42;
+  setGuideView(compact = false): void {
+    if (compact) {
+      this.camera.position.set(0, 2.0, 7.4);
+      this.camera.fov = 52;
+    } else {
+      this.camera.position.set(0, 2.4, 9.6);
+      this.camera.fov = 42;
+    }
     this.camera.lookAt(0, 0, 0);
     this.camera.updateProjectionMatrix();
     this.renderFrame();

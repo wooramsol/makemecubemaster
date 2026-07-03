@@ -1057,6 +1057,10 @@ body,
   transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
+.capture-button--primary {
+  min-height: var(--touch-target-min);
+}
+
 .capture-button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -1073,22 +1077,24 @@ body,
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 14px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 10px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   font-size: 13px;
   font-weight: 500;
-  white-space: nowrap;
+  overflow: hidden;
 }
 
 .detection-status .status-text {
   font-variant-numeric: tabular-nums;
-}
-
-.detection-status.stabilizing {
-  padding: 10px 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .detection-status.stabilizing .status-text {
@@ -1505,6 +1511,7 @@ body,
   border-radius: 10px;
   overflow: hidden;
   background: radial-gradient(circle at 50% 32%, #1f2937, #0b0f16 78%);
+  line-height: 0;
 }
 
 .solving-cube-guide-canvas {
@@ -1651,6 +1658,7 @@ body,
 }
 
 .scan-ui-panel.scan-ui-panel--live {
+  box-sizing: border-box;
   max-width: min(44vw, 200px);
   min-width: 168px;
   padding: 8px 8px 6px;
@@ -1658,15 +1666,25 @@ body,
   border-radius: 12px;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  overflow: visible;
-  gap: 8px;
+  overflow: hidden;
+  gap: 6px;
 }
 
 .scan-live-preview {
   width: 100%;
+  aspect-ratio: 1;
+  flex-shrink: 0;
   display: flex;
-  flex-direction: column;
   align-items: stretch;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.scan-live-preview-empty {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .scan-live-preview .face-color-grid--overlay {
@@ -2362,11 +2380,6 @@ body,
     font-size: 9px;
   }
 
-  .app-phase-bar-step--link {
-    padding: 6px 8px;
-    min-height: 32px;
-  }
-
   .scanned-faces-bar {
     max-width: calc(100% - 12px);
     padding: 6px 10px 8px;
@@ -2385,8 +2398,9 @@ body,
   .scan-ui-panel.scan-ui-panel--live {
     max-width: min(30vw, 108px);
     min-width: 88px;
+    width: 88px;
     padding: 6px 6px 5px;
-    gap: 6px;
+    gap: 5px;
   }
 
   .scan-live-preview .face-color-grid--overlay {
@@ -2395,8 +2409,10 @@ body,
   }
 
   .detection-status {
-    padding: 8px 10px;
-    font-size: 11px;
+    min-height: 32px;
+    height: 32px;
+    padding: 0 8px;
+    font-size: 10px;
   }
 
   .solving-move-hint {
@@ -2405,11 +2421,11 @@ body,
 
   .solving-move-hint-card {
     pointer-events: auto;
-    padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+    padding: 8px 10px max(8px, env(safe-area-inset-bottom));
   }
 
   .solving-move-hint--compact .solving-move-hint-header {
-    margin-bottom: 4px;
+    margin-bottom: 2px;
   }
 
   .solving-move-hint--compact .solving-move-hint-nav {
@@ -2427,12 +2443,16 @@ body,
   }
 
   .solving-move-hint--compact .solving-cube-guide {
-    height: var(--solving-cube-height, 33vh);
+    height: var(--solving-cube-height, 26vh);
+  }
+
+  .solving-move-hint-stage {
+    padding-bottom: 2px;
   }
 
   .solving-move-hint-stage .solving-move-hint-move {
-    font-size: 18px;
-    margin-bottom: 4px;
+    font-size: 17px;
+    margin-bottom: 2px;
   }
 
   .color-learn-prompt {
@@ -2446,11 +2466,6 @@ body,
 }
 
 @media (pointer: coarse) {
-  .app-phase-bar-step--link {
-    min-height: 36px;
-    padding: 8px 10px;
-  }
-
   .solving-move-hint-prev,
   .solving-move-hint-next {
     min-height: var(--touch-target-min);
