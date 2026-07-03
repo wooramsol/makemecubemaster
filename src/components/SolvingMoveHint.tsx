@@ -1,9 +1,29 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { Move } from '../types';
 import { getMoveAngleLabel } from '../lib/cube/moveRotationDisplay';
 import { getSolvingMoveHintPanelStyle, isCompactViewport } from '../lib/vision/guideOverlay';
 import { useConfirmKey } from '../hooks/useConfirmKey';
 import { SolvingCubeGuide } from './SolvingCubeGuide';
+
+const AUTO_PLAY_INTERVAL_MS = 3000;
+const AUTO_PLAY_STORAGE_KEY = 'makemecubemaster-solution-autoplay';
+
+function loadAutoPlayEnabled(): boolean {
+  try {
+    const stored = localStorage.getItem(AUTO_PLAY_STORAGE_KEY);
+    return stored === null ? true : stored === 'true';
+  } catch {
+    return true;
+  }
+}
+
+function saveAutoPlayEnabled(enabled: boolean): void {
+  try {
+    localStorage.setItem(AUTO_PLAY_STORAGE_KEY, String(enabled));
+  } catch {
+    // ignore
+  }
+}
 
 interface SolvingMoveHintProps {
   visible: boolean;
@@ -37,8 +57,28 @@ export function SolvingMoveHint({
   canGoPrev = false,
 }: SolvingMoveHintProps) {
   const angleLabel = useMemo(() => getMoveAngleLabel(move), [move]);
+  const [autoPlay, setAutoPlay] = useState(loadAutoPlayEnabled);
+  const wrong = Boolean(wrongMove);
 
   const compact = isCompactViewport(viewportWidth);
+
+  const toggleAutoPlay = useCallback(() => {
+    setAutoPlay((prev) => {
+      const next = !prev;
+      saveAutoPlayEnabled(next);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!visible || !autoPlay || !onNext || wrong) return undefined;
+
+    const timer = window.setTimeout(() => {
+      onNext();
+    }, AUTO_PLAY_INTERVAL_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [visible, autoPlay, onNext, wrong, currentIndex, move]);
 
   const panelStyle = useMemo(() => {
     if (!viewportWidth || !viewportHeight) return undefined;
@@ -51,8 +91,6 @@ export function SolvingMoveHint({
   }, [viewportWidth, viewportHeight, compact]);
 
   useConfirmKey(onNext ?? (() => undefined), visible && Boolean(onNext));
-
-  const wrong = Boolean(wrongMove);
 
   if (!visible) return null;
 
@@ -71,22 +109,32 @@ export function SolvingMoveHint({
               <span className="solving-move-hint-step-total">{totalSteps}</span>
             </div>
             {(onPrev || onNext) && (
-              <div className="solving-move-hint-nav">
-                {onPrev && (
-                  <button
-                    type="button"
-                    className="solving-move-hint-prev"
-                    onClick={onPrev}
-                    disabled={!canGoPrev}
-                  >
-                    Prev
-                  </button>
-                )}
-                {onNext && (
-                  <button type="button" className="solving-move-hint-next" onClick={onNext}>
-                    Next
-                  </button>
-                )}
+              <div className="solving-move-hint-controls">
+                <button
+                  type="button"
+                  className={`solving-move-hint-autoplay${autoPlay ? ' solving-move-hint-autoplay--on' : ''}`}
+                  onClick={toggleAutoPlay}
+                  aria-pressed={autoPlay}
+                >
+                  Auto-play {autoPlay ? 'on' : 'off'}
+                </button>
+                <div className="solving-move-hint-nav">
+                  {onPrev && (
+                    <button
+                      type="button"
+                      className="solving-move-hint-prev"
+                      onClick={onPrev}
+                      disabled={!canGoPrev}
+                    >
+                      Prev
+                    </button>
+                  )}
+                  {onNext && (
+                    <button type="button" className="solving-move-hint-next" onClick={onNext}>
+                      Next
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>
