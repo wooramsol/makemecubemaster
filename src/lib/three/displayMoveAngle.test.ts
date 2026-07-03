@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import Cube from 'cubejs';
 import type { Move } from '../../types';
-import { MOVE_AXES, moveFace } from '../cube/moves';
+import { MOVE_AXES, inverseMove, moveFace } from '../cube/moves';
 import { displayMoveAngle, lerpAngle } from './solveCubeRenderer';
 import { cubiesFromFacelet, solvedFacelet } from '../cube/faceletColors';
 
@@ -95,5 +95,13 @@ describe('lerpAngle', () => {
   it('takes the shortest path across the ±π wrap', () => {
     const mid = lerpAngle(0.1, 2 * Math.PI - 0.1, 0.5);
     expect(Math.abs(mid)).toBeLessThan(0.05);
+  });
+});
+
+describe('inverseMove', () => {
+  it('undoes prime and non-prime turns', () => {
+    expect(inverseMove("R'")).toBe('R');
+    expect(inverseMove('R')).toBe("R'");
+    expect(inverseMove('U2')).toBe('U2');
   });
 });

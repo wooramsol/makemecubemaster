@@ -408,7 +408,6 @@ body,
   background:
     radial-gradient(circle at 50% 35%, rgba(255, 210, 90, 0.18), transparent 55%),
     rgba(0, 0, 0, 0.62);
-  backdrop-filter: blur(8px);
   animation: solved-celebration-fade-in 0.55s ease-out;
 }
 
@@ -444,7 +443,7 @@ body,
 }
 
 .solved-celebration-cube {
-  width: min(78vw, 320px);
+  width: min(88vw, 380px);
   aspect-ratio: 1;
   border-radius: 24px;
   background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.08), transparent 70%);
@@ -455,10 +454,6 @@ body,
   width: 100%;
   height: 100%;
   display: block;
-}
-
-.viewport--solved .camera-feed {
-  filter: brightness(0.45) saturate(0.7);
 }
 
 @keyframes solved-celebration-fade-in {
@@ -1291,6 +1286,13 @@ body,
   letter-spacing: 0.06em;
 }
 
+.solving-move-hint-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.solving-move-hint-prev,
 .solving-move-hint-next,
 .solving-move-hint-skip {
   pointer-events: auto;
@@ -1301,6 +1303,11 @@ body,
   font-weight: 600;
   color: rgba(255, 255, 255, 0.85);
   background: rgba(255, 255, 255, 0.12);
+}
+
+.solving-move-hint-prev:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .solving-move-hint-stage {

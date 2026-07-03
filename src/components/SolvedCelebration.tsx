@@ -53,7 +53,7 @@ export function SolvedCelebration({ visible, facelet }: SolvedCelebrationProps) 
     <div className="solved-celebration" aria-live="polite">
       <canvas ref={confettiRef} className="solved-celebration-confetti" aria-hidden />
       <div className="solved-celebration-content">
-        <p className="solved-celebration-title">Done</p>
+        <p className="solved-celebration-title">You made it!</p>
         <div ref={cubeWrapRef} className="solved-celebration-cube">
           <canvas ref={cubeCanvasRef} className="solved-celebration-cube-canvas" />
         </div>

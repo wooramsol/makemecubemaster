@@ -13,7 +13,7 @@ import type {
   StickerColor,
 } from '../types';
 import { buildFaceletFromMap, faceletToFaceMap } from '../lib/cube/state';
-import { moveFace } from '../lib/cube/moves';
+import { moveFace, inverseMove } from '../lib/cube/moves';
 import { getMoveHoldFace, isHoldFaceAligned } from '../lib/cube/moveGuidanceView';
 import {
   evaluateThreeFaceMoveProgress,
@@ -1046,6 +1046,53 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     stepReadyMs.current = Date.now();
   }, [applyCompletedMove, syncExpectedMove]);
 
+  const revertCurrentMove = useCallback(() => {
+    const solution = solutionRef.current;
+    if (!solution || solution.currentIndex <= 0) return;
+
+    const indexToUndo = solution.currentIndex - 1;
+    const moveToUndo = solution.moves[indexToUndo];
+    if (!moveToUndo) return;
+
+    const prevFacelet = faceletRef.current;
+    const undoMove = inverseMove(moveToUndo);
+    const nextFacelet = applyMoveToFacelet(prevFacelet, undoMove);
+    const id = ++requestId.current;
+
+    solverWorker.current?.postMessage({
+      type: 'apply',
+      move: undoMove,
+      facelet: prevFacelet,
+      id,
+    });
+
+    faceletRef.current = nextFacelet;
+
+    setState((prev) => {
+      if (!prev.solution) return prev;
+      return {
+        ...prev,
+        phase: 'solving',
+        solution: { ...prev.solution, currentIndex: indexToUndo },
+        solvingFeedback: initialSolvingFeedback,
+        solvingFacelet: nextFacelet,
+      };
+    });
+
+    syncExpectedMove(moveToUndo);
+    const pose = lastPoseRef.current;
+    if (pose) frameProcessor.current?.syncPose(pose);
+    trackingLostFrames.current = 0;
+    colorCompleteStableRef.current = 0;
+    resetMoveColorTracker(moveColorTrackerRef.current);
+    resetSolvingStepState(solvingStepStateRef.current);
+    recentDetectionsRef.current = [];
+    recentFaceDetectionsRef.current = {};
+    scanMatchSmootherRef.current = 0;
+    recentScanMatchRef.current = [];
+    stepReadyMs.current = Date.now();
+  }, [syncExpectedMove]);
+
   const currentMove =
     state.solution && state.solution.currentIndex < state.solution.moves.length
       ? (state.solution.moves[state.solution.currentIndex] ?? null)
@@ -1063,5 +1110,6 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     startTracking,
     stopTracking,
     nextCurrentMove: skipCurrentMove,
+    prevCurrentMove: revertCurrentMove,
   };
 }

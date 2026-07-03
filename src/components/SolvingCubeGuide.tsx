@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Move } from '../types';
+import { inverseMove } from '../lib/cube/moves';
 import { SolveCubeRenderer } from '../lib/three/solveCubeRenderer';
 
 interface SolvingCubeGuideProps {
@@ -92,6 +93,19 @@ export function SolvingCubeGuide({
         for (const move of completed) {
           await renderer.animateOrientForMove(move);
           await renderer.animateMove(move);
+        }
+        await finish();
+      });
+      return;
+    }
+
+    if (prevIndex > currentIndex && prevIndex - currentIndex <= 2) {
+      const undone = moves.slice(currentIndex, prevIndex).reverse();
+      queueRef.current = queueRef.current.then(async () => {
+        if (rendererRef.current !== renderer) return;
+        renderer.setMoveArrow(null);
+        for (const move of undone) {
+          await renderer.animateMove(inverseMove(move));
         }
         await finish();
       });

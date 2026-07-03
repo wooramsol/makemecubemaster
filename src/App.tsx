@@ -29,6 +29,7 @@ export default function App() {
     startTracking,
     stopTracking,
     nextCurrentMove,
+    prevCurrentMove,
     resetColorCalibration,
   } = useCubeApp(videoRef);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -220,6 +221,8 @@ export default function App() {
                 viewportWidth={viewportSize.width}
                 viewportHeight={viewportSize.height}
                 onNext={nextCurrentMove}
+                onPrev={prevCurrentMove}
+                canGoPrev={(state.solution?.currentIndex ?? 0) > 0}
               />
             )}
 

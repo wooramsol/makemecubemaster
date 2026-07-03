@@ -39,6 +39,13 @@ export function isDoubleMove(move: Move): boolean {
   return move.endsWith('2');
 }
 
+/** Undo a move on the cube (R ↔ R', R2 ↔ R2). */
+export function inverseMove(move: Move): Move {
+  if (isDoubleMove(move)) return move;
+  if (isPrimeMove(move)) return moveFace(move);
+  return `${moveFace(move)}'` as Move;
+}
+
 /** Signed rotation axis matching RotationDetector / cubejs notation. */
 export function getMoveAxis(move: Move): [number, number, number] {
   const face = moveFace(move);

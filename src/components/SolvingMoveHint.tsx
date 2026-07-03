@@ -19,6 +19,8 @@ interface SolvingMoveHintProps {
   viewportWidth: number;
   viewportHeight: number;
   onNext?: () => void;
+  onPrev?: () => void;
+  canGoPrev?: boolean;
 }
 
 export function SolvingMoveHint({
@@ -33,6 +35,8 @@ export function SolvingMoveHint({
   viewportWidth,
   viewportHeight,
   onNext,
+  onPrev,
+  canGoPrev = false,
 }: SolvingMoveHintProps) {
   const guidance = useMemo(() => getMoveGuidanceView(move), [move]);
   const holdPose = useMemo(() => getSelfieHoldPose(move), [move]);
@@ -63,10 +67,24 @@ export function SolvingMoveHint({
           <span className="solving-move-hint-move">
             {move} {guidance.symbol}
           </span>
-          {onNext && (
-            <button type="button" className="solving-move-hint-next" onClick={onNext}>
-              Next
-            </button>
+          {(onPrev || onNext) && (
+            <div className="solving-move-hint-nav">
+              {onPrev && (
+                <button
+                  type="button"
+                  className="solving-move-hint-prev"
+                  onClick={onPrev}
+                  disabled={!canGoPrev}
+                >
+                  Prev
+                </button>
+              )}
+              {onNext && (
+                <button type="button" className="solving-move-hint-next" onClick={onNext}>
+                  Next
+                </button>
+              )}
+            </div>
           )}
         </div>
 
