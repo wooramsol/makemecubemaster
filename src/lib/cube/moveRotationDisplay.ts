@@ -23,6 +23,11 @@ export function getMoveTurnCountLabel(move: Move): string {
   return getMoveTurnCount(move) === 2 ? '2 turns' : '1 turn';
 }
 
+/** User-facing rotation angle for solve guide (quarter vs half turn). */
+export function getMoveAngleLabel(move: Move): '90°' | '180°' {
+  return isDoubleMove(move) ? '180°' : '90°';
+}
+
 /** Move notation adjusted for selfie camera preview (matches on-screen arrow). */
 export function getSelfieDisplayMove(move: Move): Move {
   return mirrorMoveForSelfie(move);
