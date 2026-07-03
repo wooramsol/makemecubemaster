@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import type { DetectionFeedback, FaceId, ReadColor } from '../types';
-import { FACE_CENTER_LABEL } from './ScannedFacesBar';
 import { getGuideOverlayRect, getLiveScanPanelStyle, isCompactViewport } from '../lib/vision/guideOverlay';
 import { FaceColorGrid } from './FaceColorGrid';
 
@@ -41,7 +40,7 @@ export function DetectionOverlay({
   lastCapturedFace,
   knownFaceCount,
   liveScanProgress,
-  rescanTargetFace = null,
+  rescanTargetFace: _rescanTargetFace = null,
   frameWidth,
   frameHeight,
   viewportWidth,
@@ -65,8 +64,6 @@ export function DetectionOverlay({
   const previewColors =
     feedback.cellColors.length === 9 ? feedback.cellColors : null;
 
-  const rescanLabel = rescanTargetFace ? FACE_CENTER_LABEL[rescanTargetFace] : null;
-
   return (
     <div className="detection-overlay" aria-live="polite">
       <div
@@ -75,18 +72,7 @@ export function DetectionOverlay({
       >
         {compact && (
           <div className="live-scan-dock-meta">
-            <div className="live-scan-dock-meta-row">
-              <p className="live-scan-dock-hint">
-                {rescanLabel ? (
-                  <>
-                    Re-scanning <strong>{rescanLabel}</strong>
-                  </>
-                ) : (
-                  'Scan each face'
-                )}
-              </p>
-              <p className="live-scan-dock-count">{knownFaceCount} / 6</p>
-            </div>
+            <p className="live-scan-dock-count">{knownFaceCount} / 6</p>
             <div className="calibration-bar live-scan-dock-bar">
               <div className="calibration-fill" style={{ width: `${liveScanProgress * 100}%` }} />
             </div>
