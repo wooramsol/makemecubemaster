@@ -51,27 +51,26 @@ function remainingMs(deadline: number): number {
 }
 
 function resolveFacelet(
-  facelet: string,
+  _facelet: string,
   scannedFaces: Record<FaceId, StickerColor[]>,
   captures: StickerColor[][],
   budgetMs = RESOLVE_BUDGET_MS,
 ): string | null {
   const deadline = Date.now() + budgetMs;
-
-  if (isSolvableFacelet(facelet)) {
-    return facelet;
-  }
-
   const faces = facesFromRecord(scannedFaces);
 
+  // Always search per-face rotations/mirrors — scan direction is arbitrary and
+  // the raw facelet may already be solvable while stickers are turned wrong.
   let resolved = findSolvableFacelet(faces, isSolvableFacelet, {
-    maxOrientations: 4,
+    maxOrientations: 8,
+    preferOriented: true,
     deadlineMs: remainingMs(deadline),
   });
   if (resolved) return resolved;
 
   resolved = findSolvableFacelet(faces, isSolvableFacelet, {
-    maxOrientations: 8,
+    maxOrientations: 4,
+    preferOriented: true,
     deadlineMs: remainingMs(deadline),
   });
   if (resolved) return resolved;

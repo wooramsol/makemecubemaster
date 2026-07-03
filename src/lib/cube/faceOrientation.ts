@@ -19,6 +19,11 @@ export interface FindSolvableOptions {
   deadlineMs?: number;
   /** 4 = rotations only; 8 = rotations + mirror. */
   maxOrientations?: 4 | 8;
+  /**
+   * Scan direction is arbitrary — when another orientation is also solvable,
+   * prefer it over the raw capture (index 0 on every face).
+   */
+  preferOriented?: boolean;
 }
 
 /** Rotate a 3×3 face 90° clockwise in the camera/guide frame. */
@@ -90,6 +95,7 @@ export function findSolvableFacelet(
   options: FindSolvableOptions = {},
 ): string | null {
   const maxOrientations = options.maxOrientations ?? 8;
+  const preferOriented = options.preferOriented ?? false;
   const deadline =
     options.deadlineMs !== undefined ? Date.now() + options.deadlineMs : undefined;
 
@@ -102,9 +108,10 @@ export function findSolvableFacelet(
   });
 
   const indices = [0, 0, 0, 0, 0, 0];
+  let identityFallback: string | null = null;
 
   for (;;) {
-    if (isPastDeadline(deadline)) return null;
+    if (isPastDeadline(deadline)) return identityFallback;
 
     const trial = new Map<FaceId, StickerColor[]>();
     for (let i = 0; i < FACE_ORDER.length; i++) {
@@ -112,12 +119,17 @@ export function findSolvableFacelet(
     }
 
     const facelet = buildFaceletFromMap(trial);
+    const isIdentity = indices.every((index) => index === 0);
     if (
       isFaceletColorBalanced(facelet) &&
       isFaceletStructurallyValid(facelet) &&
       isSolvableFacelet(facelet)
     ) {
-      return facelet;
+      if (preferOriented && isIdentity) {
+        identityFallback = facelet;
+      } else {
+        return facelet;
+      }
     }
 
     let digit = 0;
@@ -130,7 +142,7 @@ export function findSolvableFacelet(
     if (digit >= FACE_ORDER.length) break;
   }
 
-  return null;
+  return identityFallback;
 }
 
 function permutations(items: FaceId[]): FaceId[][] {
