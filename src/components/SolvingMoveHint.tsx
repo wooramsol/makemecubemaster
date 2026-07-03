@@ -92,6 +92,9 @@ export function SolvingMoveHint({
             currentIndex={currentIndex}
             wrongMove={wrongMove}
           />
+          <span className="solving-move-hint-turn-badge" aria-label={`${guidance.turns}`}>
+            {guidance.turns}
+          </span>
         </div>
 
         {wrong && (

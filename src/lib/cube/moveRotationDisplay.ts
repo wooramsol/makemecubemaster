@@ -14,6 +14,15 @@ function mirrorMoveForSelfie(move: Move): Move {
   return isPrimeMove(move) ? (face as Move) : (`${face}'` as Move);
 }
 
+/** Quarter-turn count the user should perform (1 for 90°, 2 for 180°). */
+export function getMoveTurnCount(move: Move): 1 | 2 {
+  return isDoubleMove(move) ? 2 : 1;
+}
+
+export function getMoveTurnCountLabel(move: Move): string {
+  return getMoveTurnCount(move) === 2 ? '2 turns' : '1 turn';
+}
+
 /** Move notation adjusted for selfie camera preview (matches on-screen arrow). */
 export function getSelfieDisplayMove(move: Move): Move {
   return mirrorMoveForSelfie(move);
@@ -28,7 +37,7 @@ export function getMoveRotationDisplay(move: Move, selfieMirror = true): MoveRot
     return {
       symbol: '180°',
       direction: 'Half turn',
-      turns: '½ turn',
+      turns: getMoveTurnCountLabel(move),
       face,
     };
   }
@@ -37,7 +46,7 @@ export function getMoveRotationDisplay(move: Move, selfieMirror = true): MoveRot
   return {
     symbol: clockwise ? '↻' : '↺',
     direction: clockwise ? 'Clockwise' : 'Counter-clockwise',
-    turns: '¼ turn',
+    turns: getMoveTurnCountLabel(move),
     face,
   };
 }
