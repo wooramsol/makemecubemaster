@@ -315,11 +315,11 @@ export class SolveCubeRenderer {
    */
   setGuideView(compact = false): void {
     if (compact) {
-      this.camera.position.set(0, 2.0, 7.4);
-      this.camera.fov = 52;
+      this.camera.position.set(0, 1.85, 6.9);
+      this.camera.fov = 54;
     } else {
-      this.camera.position.set(0, 2.4, 9.6);
-      this.camera.fov = 42;
+      this.camera.position.set(0, 2.15, 8.8);
+      this.camera.fov = 44;
     }
     this.camera.lookAt(0, 0, 0);
     this.camera.updateProjectionMatrix();

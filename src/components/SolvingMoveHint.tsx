@@ -78,7 +78,7 @@ export function SolvingMoveHint({
     if (!compact) return base;
     return {
       ...base,
-      '--solving-cube-height': `${Math.round(viewportHeight * 0.26)}px`,
+      '--solving-cube-height': `${Math.round(viewportHeight * 0.22)}px`,
     } as CSSProperties;
   }, [viewportWidth, viewportHeight, compact]);
 
@@ -100,53 +100,69 @@ export function SolvingMoveHint({
               <span className="solving-move-hint-step-sep">/</span>
               <span className="solving-move-hint-step-total">{totalSteps}</span>
             </div>
-            {(onPrev || onNext) && (
-              <div className="solving-move-hint-nav">
-                {onPrev && (
-                  <button
-                    type="button"
-                    className="solving-move-hint-prev"
-                    onClick={onPrev}
-                    disabled={!canGoPrev}
-                  >
-                    Prev
-                  </button>
-                )}
-                {onNext && (
-                  <button type="button" className="solving-move-hint-next" onClick={onNext}>
-                    Next
-                  </button>
-                )}
-              </div>
-            )}
+            <div className="solving-move-hint-toolbar">
+              <label className="solving-move-hint-autoplay-toggle">
+                <span className="solving-move-hint-autoplay-label">Auto-play</span>
+                <input
+                  type="checkbox"
+                  className="solving-move-hint-autoplay-input"
+                  checked={autoPlay}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setAutoPlay(next);
+                    saveAutoPlayEnabled(next);
+                  }}
+                />
+                <span className="solving-move-hint-autoplay-switch" aria-hidden="true" />
+              </label>
+              {(onPrev || onNext) && (
+                <div className="solving-move-hint-nav">
+                  {onPrev && (
+                    <button
+                      type="button"
+                      className="solving-move-hint-prev"
+                      onClick={onPrev}
+                      disabled={!canGoPrev}
+                    >
+                      Prev
+                    </button>
+                  )}
+                  {onNext && (
+                    <button type="button" className="solving-move-hint-next" onClick={onNext}>
+                      Next
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-          <label className="solving-move-hint-autoplay-toggle">
-            <span className="solving-move-hint-autoplay-label">Auto-play</span>
-            <input
-              type="checkbox"
-              className="solving-move-hint-autoplay-input"
-              checked={autoPlay}
-              onChange={(e) => {
-                const next = e.target.checked;
-                setAutoPlay(next);
-                saveAutoPlayEnabled(next);
-              }}
-            />
-            <span className="solving-move-hint-autoplay-switch" aria-hidden="true" />
-          </label>
         </div>
 
-        <div className="solving-move-hint-stage">
-          <p className="solving-move-hint-move" aria-label={`${move} ${angleLabel}`}>
-            {move} {angleLabel}
-          </p>
-          <SolvingCubeGuide
-            facelet={facelet}
-            moves={moves}
-            currentIndex={currentIndex}
-            wrongMove={wrongMove}
-            compact={compact}
-          />
+        <div className={`solving-move-hint-stage${compact ? ' solving-move-hint-stage--compact' : ''}`}>
+          <div className={`solving-cube-guide-shell${compact ? ' solving-cube-guide-shell--compact' : ''}`}>
+            {!compact && (
+              <p className="solving-move-hint-move" aria-label={`${move} ${angleLabel}`}>
+                {move} {angleLabel}
+              </p>
+            )}
+            <div className="solving-cube-guide-viewport">
+              <SolvingCubeGuide
+                facelet={facelet}
+                moves={moves}
+                currentIndex={currentIndex}
+                wrongMove={wrongMove}
+                compact={compact}
+              />
+            </div>
+            {compact && (
+              <p
+                className="solving-move-hint-move solving-move-hint-move--side"
+                aria-label={`${move} ${angleLabel}`}
+              >
+                {move} {angleLabel}
+              </p>
+            )}
+          </div>
         </div>
 
         {wrong && (
