@@ -54,8 +54,13 @@ function spawnBurst(
 const MAX_PARTICLES = 120;
 const CONFETTI_DPR_CAP = 1.5;
 
-/** Canvas confetti bursts for celebration moments. Returns cleanup. */
-export function runConfetti(canvas: HTMLCanvasElement, durationMs = 5000): () => void {
+/** Canvas confetti bursts. Returns cleanup. */
+export function runConfetti(
+  canvas: HTMLCanvasElement,
+  options: { durationMs?: number; continuous?: boolean } = {},
+): () => void {
+  const continuous = options.continuous ?? false;
+  const durationMs = options.durationMs ?? 5000;
   const ctx = canvas.getContext('2d');
   if (!ctx) return () => undefined;
 
@@ -90,12 +95,17 @@ export function runConfetti(canvas: HTMLCanvasElement, durationMs = 5000): () =>
     if (disposed) return;
 
     const elapsed = now - startMs;
-    if (elapsed >= durationMs && particles.length === 0) {
+    if (!continuous && elapsed >= durationMs && particles.length === 0) {
       ctx.clearRect(0, 0, width, height);
       return;
     }
 
-    if (elapsed < durationMs && now >= nextBurstMs) {
+    if (continuous) {
+      if (now >= nextBurstMs) {
+        burst();
+        nextBurstMs = now + 650 + Math.random() * 450;
+      }
+    } else if (elapsed < durationMs && now >= nextBurstMs) {
       burst();
       burstIndex++;
       nextBurstMs = now + (burstIndex < 3 ? 380 + Math.random() * 220 : 1100);
@@ -127,7 +137,7 @@ export function runConfetti(canvas: HTMLCanvasElement, durationMs = 5000): () =>
       ctx.restore();
     }
 
-    if (elapsed < durationMs || particles.length > 0) {
+    if (continuous || elapsed < durationMs || particles.length > 0) {
       rafId = requestAnimationFrame(tick);
     }
   };

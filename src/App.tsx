@@ -222,11 +222,7 @@ export default function App() {
             )}
 
             {isSolved && (
-              <SolvedCelebration
-                visible
-                facelet={state.solvingFacelet || null}
-                onScanAgain={scanAgainFromSolved}
-              />
+              <SolvedCelebration visible onScanAgain={scanAgainFromSolved} />
             )}
           </>
         )}
