@@ -93,6 +93,13 @@ export function getSolvingScanOverlayRect(
   return getGuideOverlayRect(frameWidth, frameHeight, containerWidth, containerHeight);
 }
 
+/** Viewports at or below this width use compact touch-first layout. */
+export const COMPACT_VIEWPORT_MAX = 520;
+
+export function isCompactViewport(width: number): boolean {
+  return width > 0 && width <= COMPACT_VIEWPORT_MAX;
+}
+
 /** Center a panel inside the guide frame (scan-ready controls, etc.). */
 export function getPanelInsideGuideStyle(
   guideRect: GuideOverlayRect,
@@ -115,6 +122,44 @@ export function getPanelBelowGuideStyle(
     top: `${guideRect.top + guideRect.height + gap}px`,
     width: `${guideRect.width}px`,
   };
+}
+
+/** Scan-ready / calibration panels: below guide on phones, inside on larger screens. */
+export function getGuideActionPanelStyle(
+  guideRect: GuideOverlayRect,
+  viewportWidth: number,
+  gap = 10,
+): ReturnType<typeof getPanelInsideGuideStyle> | ReturnType<typeof getPanelBelowGuideStyle> {
+  if (isCompactViewport(viewportWidth)) {
+    return getPanelBelowGuideStyle(guideRect, gap);
+  }
+  return getPanelInsideGuideStyle(guideRect);
+}
+
+/** Solving hint panel — bottom sheet on phones, right rail on larger screens. */
+export function getSolvingMoveHintPanelStyle(
+  viewportWidth: number,
+  viewportHeight: number,
+): {
+  left: string;
+  top?: string;
+  bottom?: string;
+  transform: string;
+  maxWidth: string;
+  width: string;
+} {
+  if (isCompactViewport(viewportWidth)) {
+    const sidePad = 8;
+    const width = Math.max(0, viewportWidth - sidePad * 2);
+    return {
+      left: `${sidePad}px`,
+      bottom: 'max(10px, env(safe-area-inset-bottom))',
+      transform: 'none',
+      maxWidth: `${width}px`,
+      width: `${width}px`,
+    };
+  }
+  return getCenterRightPanelStyle(viewportWidth, viewportHeight);
 }
 
 /** Place a side panel to the right of the guide frame, vertically centered in viewport. */

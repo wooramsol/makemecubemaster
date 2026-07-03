@@ -30,6 +30,7 @@ body,
   background: #000;
   position: relative;
   --app-title-height: 88px;
+  --touch-target-min: 44px;
 }
 
 .app-header {
@@ -752,16 +753,24 @@ body,
   pointer-events: none;
 }
 
-.guide-inset-panel {
+.guide-inset-panel,
+.guide-action-panel {
   position: absolute;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   padding: 12px;
   pointer-events: auto;
   text-align: center;
+}
+
+.guide-action-panel--below,
+.scan-ready-panel--below,
+.color-learn-below-guide {
+  justify-content: flex-start;
+  padding: 8px 4px max(8px, env(safe-area-inset-bottom));
 }
 
 .scan-ready-sub {
@@ -772,15 +781,19 @@ body,
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
 }
 
-.scan-ready-in-guide .capture-button {
-  width: auto;
-  min-width: min(72%, 168px);
+.scan-ready-in-guide .capture-button,
+.scan-ready-panel .capture-button,
+.guide-action-panel .capture-button {
+  width: 100%;
+  max-width: 220px;
   margin-top: 0;
   flex-shrink: 0;
 }
 
-.scan-ready-in-guide .keyboard-hint {
-  margin-top: 2px;
+.scan-ready-in-guide .keyboard-hint,
+.scan-ready-panel .keyboard-hint,
+.guide-action-panel .keyboard-hint {
+  margin-top: 0;
   font-size: 10px;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
 }
@@ -810,12 +823,26 @@ body,
 }
 
 .keyboard-hint {
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   text-align: center;
   font-size: 11px;
   font-weight: 500;
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.62);
+}
+
+.keyboard-hint--touch {
+  display: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .keyboard-hint--keys {
+    display: none;
+  }
+
+  .keyboard-hint--touch {
+    display: block;
+  }
 }
 
 .keyboard-hint kbd {
@@ -886,14 +913,16 @@ body,
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
 }
 
-.color-learn-below-guide .capture-button {
+.color-learn-below-guide .capture-button,
+.guide-action-panel .capture-button--primary {
   width: 100%;
-  max-width: 200px;
+  max-width: 220px;
   margin-top: 0;
   flex-shrink: 0;
 }
 
-.color-learn-below-guide .keyboard-hint {
+.color-learn-below-guide .keyboard-hint,
+.guide-action-panel .keyboard-hint {
   margin-top: 0;
   font-size: 10px;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
@@ -1013,15 +1042,18 @@ body,
 .capture-button {
   margin-top: 8px;
   width: 100%;
+  min-height: var(--touch-target-min);
   padding: 12px 16px;
   border: none;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.95);
   color: #000;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
@@ -1435,11 +1467,15 @@ body,
   pointer-events: auto;
   border: none;
   border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 11px;
+  min-height: var(--touch-target-min);
+  min-width: var(--touch-target-min);
+  padding: 8px 14px;
+  font-size: 13px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.85);
   background: rgba(255, 255, 255, 0.12);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .solving-move-hint-prev:disabled {
@@ -2329,4 +2365,115 @@ body,
 .solve-viewer-autoplay input {
   width: 16px;
   height: 16px;
+}
+
+/* ── Mobile / touch-first layout ── */
+@media (max-width: 520px) {
+  .app {
+    --app-title-height: 96px;
+  }
+
+  .app-title-name {
+    font-size: 15px;
+  }
+
+  .app-title-version {
+    font-size: 12px;
+  }
+
+  .app-title-credit {
+    font-size: 11px;
+  }
+
+  .app-phase-bar-step {
+    padding: 5px 6px;
+    font-size: 9px;
+  }
+
+  .app-phase-bar-step--link {
+    padding: 6px 8px;
+    min-height: 32px;
+  }
+
+  .scanned-faces-bar {
+    max-width: calc(100% - 12px);
+    padding: 6px 10px 8px;
+  }
+
+  .calibration-overlay {
+    width: min(94vw, 360px);
+    padding: 12px 14px;
+    top: calc(var(--guide-bottom) + 8px);
+  }
+
+  .calibration-hint {
+    font-size: 15px;
+  }
+
+  .solving-move-hint {
+    width: calc(100% - 16px) !important;
+  }
+
+  .solving-move-hint-card {
+    pointer-events: auto;
+    padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+  }
+
+  .solving-move-hint--compact .solving-move-hint-nav {
+    flex: 1;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .solving-move-hint--compact .solving-move-hint-next {
+    flex: 1;
+    max-width: 140px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #111;
+    font-weight: 700;
+  }
+
+  .solving-move-hint--compact .solving-cube-guide {
+    height: 168px;
+  }
+
+  .solving-move-hint-turn-badge {
+    left: 6px;
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+
+  .color-learn-prompt {
+    font-size: 14px;
+  }
+
+  .scan-ready-panel--below,
+  .color-learn-below-guide {
+    gap: 10px;
+  }
+}
+
+@media (pointer: coarse) {
+  .app-phase-bar-step--link {
+    min-height: 36px;
+    padding: 8px 10px;
+  }
+
+  .solving-move-hint-prev,
+  .solving-move-hint-next {
+    min-height: var(--touch-target-min);
+    padding: 10px 16px;
+    font-size: 14px;
+  }
+
+  .capture-button {
+    min-height: var(--touch-target-min);
+    padding: 14px 18px;
+    font-size: 16px;
+  }
+
+  .face-grid-mini--clickable {
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
+  }
 }

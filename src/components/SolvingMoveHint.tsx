@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Move } from '../types';
 import { getMoveGuidanceView } from '../lib/cube/moveGuidanceView';
-import { getCenterRightPanelStyle } from '../lib/vision/guideOverlay';
+import { getSolvingMoveHintPanelStyle, isCompactViewport } from '../lib/vision/guideOverlay';
 import { useConfirmKey } from '../hooks/useConfirmKey';
 import { KeyboardHint } from './KeyboardHint';
 import { SolvingCubeGuide } from './SolvingCubeGuide';
@@ -39,9 +39,11 @@ export function SolvingMoveHint({
 }: SolvingMoveHintProps) {
   const guidance = useMemo(() => getMoveGuidanceView(move), [move]);
 
+  const compact = isCompactViewport(viewportWidth);
+
   const panelStyle = useMemo(() => {
     if (!viewportWidth || !viewportHeight) return undefined;
-    return getCenterRightPanelStyle(viewportWidth, viewportHeight);
+    return getSolvingMoveHintPanelStyle(viewportWidth, viewportHeight);
   }, [viewportWidth, viewportHeight]);
 
   useConfirmKey(onNext ?? (() => undefined), visible && Boolean(onNext));
@@ -51,7 +53,11 @@ export function SolvingMoveHint({
   if (!visible) return null;
 
   return (
-    <div className="solving-move-hint" style={panelStyle} aria-live="polite">
+    <div
+      className={`solving-move-hint${compact ? ' solving-move-hint--compact' : ''}`}
+      style={panelStyle}
+      aria-live="polite"
+    >
       <div className={`solving-move-hint-card${wrong ? ' solving-move-hint-card--wrong' : ''}`}>
         <div className="solving-move-hint-header">
           <div className="solving-move-hint-header-row">
@@ -100,7 +106,9 @@ export function SolvingMoveHint({
         {wrong && (
           <p className="solving-move-hint-status">Wrong turn — need {move}</p>
         )}
-        {onNext && <KeyboardHint action="go to the next move" />}
+        {onNext && (
+          <KeyboardHint action="go to the next move" tapAction="continue" className="solving-move-hint-tap" />
+        )}
       </div>
     </div>
   );

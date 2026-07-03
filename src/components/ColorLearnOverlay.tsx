@@ -57,7 +57,7 @@ export function ColorLearnOverlay({
 
   return (
     <div className="color-learn-overlay" aria-live="polite">
-      <div className="color-learn-below-guide" style={panelStyle}>
+      <div className="guide-action-panel color-learn-below-guide" style={panelStyle}>
         <div className="color-learn-header">
           <p className="color-learn-prompt" style={{ color: COLOR_HEX[target] }}>
             {scanPromptForColor(target)}
@@ -74,10 +74,10 @@ export function ColorLearnOverlay({
           />
         )}
 
-        <button type="button" className="capture-button" disabled={!ready} onClick={onConfirm}>
+        <button type="button" className="capture-button capture-button--primary" disabled={!ready} onClick={onConfirm}>
           {ready ? 'Confirm' : 'Hold steady…'}
         </button>
-        <KeyboardHint action="confirm" />
+        <KeyboardHint action="confirm" tapAction="confirm" />
         {error && <p className="color-learn-error">{error}</p>}
       </div>
     </div>
