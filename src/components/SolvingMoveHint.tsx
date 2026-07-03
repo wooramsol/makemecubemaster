@@ -61,33 +61,35 @@ export function SolvingMoveHint({
     <div className="solving-move-hint" style={panelStyle} aria-live="polite">
       <div className={`solving-move-hint-card${wrong ? ' solving-move-hint-card--wrong' : ''}`}>
         <div className="solving-move-hint-header">
-          <div className="solving-move-hint-step-badge" aria-label={`Step ${currentStep} of ${totalSteps}`}>
-            <span className="solving-move-hint-step-current">{currentStep}</span>
-            <span className="solving-move-hint-step-sep">/</span>
-            <span className="solving-move-hint-step-total">{totalSteps}</span>
+          <div className="solving-move-hint-header-row">
+            <div className="solving-move-hint-step-badge" aria-label={`Step ${currentStep} of ${totalSteps}`}>
+              <span className="solving-move-hint-step-current">{currentStep}</span>
+              <span className="solving-move-hint-step-sep">/</span>
+              <span className="solving-move-hint-step-total">{totalSteps}</span>
+            </div>
+            {(onPrev || onNext) && (
+              <div className="solving-move-hint-nav">
+                {onPrev && (
+                  <button
+                    type="button"
+                    className="solving-move-hint-prev"
+                    onClick={onPrev}
+                    disabled={!canGoPrev}
+                  >
+                    Prev
+                  </button>
+                )}
+                {onNext && (
+                  <button type="button" className="solving-move-hint-next" onClick={onNext}>
+                    Next
+                  </button>
+                )}
+              </div>
+            )}
           </div>
           <span className="solving-move-hint-move">
             {move} {guidance.symbol}
           </span>
-          {(onPrev || onNext) && (
-            <div className="solving-move-hint-nav">
-              {onPrev && (
-                <button
-                  type="button"
-                  className="solving-move-hint-prev"
-                  onClick={onPrev}
-                  disabled={!canGoPrev}
-                >
-                  Prev
-                </button>
-              )}
-              {onNext && (
-                <button type="button" className="solving-move-hint-next" onClick={onNext}>
-                  Next
-                </button>
-              )}
-            </div>
-          )}
         </div>
 
         <div className="solving-move-hint-stage">

@@ -188,9 +188,9 @@ export class SolveCubeRenderer {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Celebration uses a modest DPR — sharp enough without doubling GPU load. */
+  /** Supersample celebration — sharp stickers without enlarging layout. */
   refreshCelebrationQuality(): void {
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio * 2, 4));
   }
 
   setFacelet(facelet: string): void {

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Move } from '../types';
 import { inverseMove } from '../lib/cube/moves';
+import { applyMoveToFacelet } from '../lib/cube/moveColorProgress';
 import { SolveCubeRenderer } from '../lib/three/solveCubeRenderer';
 
 interface SolvingCubeGuideProps {
@@ -10,6 +11,14 @@ interface SolvingCubeGuideProps {
   moves: Move[];
   currentIndex: number;
   wrongMove: Move | null;
+}
+
+function faceletBeforeMoves(facelet: string, completed: Move[]): string {
+  let result = facelet;
+  for (let i = completed.length - 1; i >= 0; i--) {
+    result = applyMoveToFacelet(result, inverseMove(completed[i]!));
+  }
+  return result;
 }
 
 /**
@@ -69,6 +78,7 @@ export function SolvingCubeGuide({
     const currentMove = moves[currentIndex] ?? null;
     const prevIndex = playedIndexRef.current;
     playedIndexRef.current = currentIndex;
+    const wrong = Boolean(wrongMove);
 
     const showMoveGuide = async (move: Move | null) => {
       if (rendererRef.current !== renderer) return;
@@ -76,7 +86,7 @@ export function SolvingCubeGuide({
         renderer.setFacelet(facelet);
       }
       if (move) {
-        renderer.setMoveArrow(move, Boolean(wrongMove));
+        renderer.setMoveArrow(move, wrong);
         await renderer.animateOrientForMove(move);
       } else {
         renderer.setMoveArrow(null);
@@ -84,9 +94,23 @@ export function SolvingCubeGuide({
       renderer.renderFrame();
     };
 
-    // Next / Enter — facelet already advanced; orient to the new hold pose.
     if (prevIndex >= 0 && currentIndex > prevIndex && currentIndex - prevIndex <= 2) {
-      queueRef.current = queueRef.current.then(() => showMoveGuide(currentMove));
+      const completed = moves.slice(prevIndex, currentIndex);
+      queueRef.current = queueRef.current.then(async () => {
+        if (rendererRef.current !== renderer) return;
+        renderer.setFacelet(faceletBeforeMoves(facelet, completed));
+        for (const move of completed) {
+          renderer.setMoveArrow(move, wrong);
+          await renderer.animateMove(move);
+        }
+        if (currentMove) {
+          renderer.setMoveArrow(currentMove, wrong);
+          await renderer.animateOrientForMove(currentMove);
+        } else {
+          renderer.setMoveArrow(null);
+        }
+        renderer.renderFrame();
+      });
       return;
     }
 
@@ -95,7 +119,7 @@ export function SolvingCubeGuide({
       queueRef.current = queueRef.current.then(async () => {
         if (rendererRef.current !== renderer) return;
         if (currentMove) {
-          renderer.setMoveArrow(currentMove, Boolean(wrongMove));
+          renderer.setMoveArrow(currentMove, wrong);
         }
         for (const move of undone) {
           await renderer.animateMove(inverseMove(move));
