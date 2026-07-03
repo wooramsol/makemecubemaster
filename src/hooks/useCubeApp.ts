@@ -173,6 +173,11 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
   const scanMatchSmootherRef = useRef(0);
   const recentScanMatchRef = useRef<number[]>([]);
   const solvingStepStateRef = useRef(createSolvingStepState());
+  const autoPlayEnabledRef = useRef(false);
+
+  const setAutoPlayEnabled = useCallback((enabled: boolean) => {
+    autoPlayEnabledRef.current = enabled;
+  }, []);
 
   const syncExpectedMove = useCallback((move: Move | null) => {
     if (move === expectedMoveRef.current) return;
@@ -342,6 +347,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     liveAccumulator.current.reset();
     solveTriggeredRef.current = false;
     lastPoseRef.current = null;
+    autoPlayEnabledRef.current = false;
     setState((s) => ({
       ...s,
       phase: 'colorLearn',
@@ -371,6 +377,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     liveAccumulator.current.reset();
     solveTriggeredRef.current = false;
     lastPoseRef.current = null;
+    autoPlayEnabledRef.current = false;
     setState((s) => ({
       ...s,
       phase: 'scanReady',
@@ -394,6 +401,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     liveAccumulator.current.reset();
     solveTriggeredRef.current = false;
     lastPoseRef.current = null;
+    autoPlayEnabledRef.current = false;
     setState((s) => ({
       ...s,
       phase: 'liveScan',
@@ -997,7 +1005,29 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     }));
 
     if (!expected) return;
-    // Moves advance only when the user taps Next or presses Enter.
+
+    const moveComplete =
+      stepResult.moveComplete && !wrongMove && Boolean(colorEval?.completed);
+
+    if (autoPlayEnabledRef.current) {
+      // Demo auto-play uses the 3s timer in SolvingMoveHint (Next / skip).
+      return;
+    }
+
+    if (Date.now() - solvingStartMs.current < 400) return;
+    if (Date.now() - stepReadyMs.current < 300) return;
+    if (!moveComplete) return;
+
+    if (solution) {
+      applyCompletedMove(expected);
+      const nextMove = solution.moves[solution.currentIndex + 1] ?? null;
+      syncExpectedMove(nextMove);
+      trackingLostFrames.current = 0;
+      resetMoveColorTracker(moveColorTrackerRef.current);
+      resetSolvingStepState(solvingStepStateRef.current);
+      recentFaceDetectionsRef.current = {};
+      stepReadyMs.current = Date.now();
+    }
   }, [videoRef, applyCompletedMove, buildFeedback, requestSolve, syncExpectedMove]);
 
   const runLoop = useCallback(() => {
@@ -1119,5 +1149,6 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     nextCurrentMove: skipCurrentMove,
     prevCurrentMove: revertCurrentMove,
     syncViewportLayout,
+    setAutoPlayEnabled,
   };
 }

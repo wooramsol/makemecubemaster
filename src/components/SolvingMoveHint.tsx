@@ -28,6 +28,7 @@ interface SolvingMoveHintProps {
   viewportWidth: number;
   viewportHeight: number;
   autoPlaySessionKey: string;
+  onAutoPlayChange?: (enabled: boolean) => void;
   onNext?: () => void;
   onPrev?: () => void;
   canGoPrev?: boolean;
@@ -45,6 +46,7 @@ export function SolvingMoveHint({
   viewportWidth,
   viewportHeight,
   autoPlaySessionKey,
+  onAutoPlayChange,
   onNext,
   onPrev,
   canGoPrev = false,
@@ -62,6 +64,10 @@ export function SolvingMoveHint({
   useEffect(() => {
     setAutoPlay(false);
   }, [autoPlaySessionKey]);
+
+  useEffect(() => {
+    onAutoPlayChange?.(autoPlay);
+  }, [autoPlay, onAutoPlayChange]);
 
   useEffect(() => {
     if (!visible || !autoPlay || !onNext || wrong) return undefined;

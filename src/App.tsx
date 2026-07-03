@@ -35,6 +35,7 @@ export default function App() {
     resetColorCalibration,
     scanAgainFromSolved,
     syncViewportLayout,
+    setAutoPlayEnabled,
   } = useCubeApp(videoRef);
   const viewportRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
@@ -233,6 +234,7 @@ export default function App() {
                 viewportWidth={viewportSize.width}
                 viewportHeight={viewportSize.height}
                 autoPlaySessionKey={state.solutionSessionKey}
+                onAutoPlayChange={setAutoPlayEnabled}
                 onNext={nextCurrentMove}
                 onPrev={prevCurrentMove}
                 canGoPrev={(state.solution?.currentIndex ?? 0) > 0}
