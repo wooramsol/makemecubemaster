@@ -93,14 +93,16 @@ function stickerMaterial(color: StickerColor | null): THREE.Material {
   if (!color) {
     return new THREE.MeshStandardMaterial({
       color: CUBIE_BODY_HEX,
-      metalness: 0.05,
-      roughness: 0.85,
+      metalness: 0.02,
+      roughness: 0.72,
     });
   }
   return new THREE.MeshStandardMaterial({
     color: STICKER_HEX[color],
-    metalness: 0.08,
-    roughness: 0.55,
+    metalness: 0.02,
+    roughness: 0.38,
+    emissive: STICKER_HEX[color],
+    emissiveIntensity: 0.08,
   });
 }
 
@@ -173,12 +175,13 @@ export class SolveCubeRenderer {
 
   constructor(canvas: HTMLCanvasElement, options: { antialias?: boolean } = {}) {
     this.scene.background = null;
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-    const key = new THREE.DirectionalLight(0xffffff, 1.05);
-    key.position.set(3, 5, 4);
+    this.scene.add(new THREE.AmbientLight(0xffffff, 1.05));
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 0.55));
+    const key = new THREE.DirectionalLight(0xffffff, 1.35);
+    key.position.set(1.5, 4.5, 6);
     this.scene.add(key);
-    const fill = new THREE.DirectionalLight(0x88aaff, 0.35);
-    fill.position.set(-4, 1, -3);
+    const fill = new THREE.DirectionalLight(0xdde8ff, 0.6);
+    fill.position.set(-3, 2, 4);
     this.scene.add(fill);
 
     this.cubeRoot.rotation.set(0, 0, 0);
@@ -199,6 +202,8 @@ export class SolveCubeRenderer {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setClearColor(0x000000, 0);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.18;
   }
 
   resize(width: number, height: number): void {
