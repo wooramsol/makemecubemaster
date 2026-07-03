@@ -7,7 +7,8 @@ import {
   type ColorLearnSample,
 } from '../lib/vision/colorReference';
 import { useConfirmKey } from '../hooks/useConfirmKey';
-import { getGuideOverlayRect, getPanelInsideGuideStyle } from '../lib/vision/guideOverlay';
+import { getGuideOverlayRect, getPanelBelowGuideStyle } from '../lib/vision/guideOverlay';
+import { KeyboardHint } from './KeyboardHint';
 
 interface ColorLearnOverlayProps {
   visible: boolean;
@@ -49,20 +50,22 @@ export function ColorLearnOverlay({
       viewportHeight,
     );
     if (!guideRect) return undefined;
-    return getPanelInsideGuideStyle(guideRect);
+    return getPanelBelowGuideStyle(guideRect);
   }, [frameWidth, frameHeight, viewportWidth, viewportHeight]);
 
   if (!visible) return null;
 
   return (
     <div className="color-learn-overlay" aria-live="polite">
-      <div className="guide-inset-panel color-learn-in-guide" style={panelStyle}>
-        <p className="color-learn-prompt" style={{ color: COLOR_HEX[target] }}>
-          {scanPromptForColor(target)}
-        </p>
-        <p className="color-learn-step">
-          {stepIndex + 1} / {COLOR_LEARN_ORDER.length}
-        </p>
+      <div className="color-learn-below-guide" style={panelStyle}>
+        <div className="color-learn-header">
+          <p className="color-learn-prompt" style={{ color: COLOR_HEX[target] }}>
+            {scanPromptForColor(target)}
+          </p>
+          <p className="color-learn-step">
+            {stepIndex + 1} / {COLOR_LEARN_ORDER.length}
+          </p>
+        </div>
 
         {sample && (
           <div
@@ -74,6 +77,7 @@ export function ColorLearnOverlay({
         <button type="button" className="capture-button" disabled={!ready} onClick={onConfirm}>
           {ready ? 'Confirm' : 'Hold steady…'}
         </button>
+        <KeyboardHint action="confirm" />
         {error && <p className="color-learn-error">{error}</p>}
       </div>
     </div>

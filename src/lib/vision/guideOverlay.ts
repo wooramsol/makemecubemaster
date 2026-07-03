@@ -105,6 +105,18 @@ export function getPanelInsideGuideStyle(
   };
 }
 
+/** Place controls directly below the guide frame (colour calibration, etc.). */
+export function getPanelBelowGuideStyle(
+  guideRect: GuideOverlayRect,
+  gap = 10,
+): { left: string; top: string; width: string } {
+  return {
+    left: `${guideRect.left}px`,
+    top: `${guideRect.top + guideRect.height + gap}px`,
+    width: `${guideRect.width}px`,
+  };
+}
+
 /** Place a side panel to the right of the guide frame, vertically centered in viewport. */
 export function getPanelBesideGuideStyle(
   guideRect: GuideOverlayRect,
