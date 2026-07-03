@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import type { Move } from '../types';
 import { getMoveGuidanceView } from '../lib/cube/moveGuidanceView';
-import { getSelfieHoldPose } from '../lib/cube/selfieHoldPose';
 import { getCenterRightPanelStyle } from '../lib/vision/guideOverlay';
 import { useConfirmKey } from '../hooks/useConfirmKey';
 import { KeyboardHint } from './KeyboardHint';
@@ -39,7 +38,6 @@ export function SolvingMoveHint({
   canGoPrev = false,
 }: SolvingMoveHintProps) {
   const guidance = useMemo(() => getMoveGuidanceView(move), [move]);
-  const holdPose = useMemo(() => getSelfieHoldPose(move), [move]);
 
   const panelStyle = useMemo(() => {
     if (!viewportWidth || !viewportHeight) return undefined;
@@ -51,11 +49,6 @@ export function SolvingMoveHint({
   const wrong = Boolean(wrongMove);
 
   if (!visible) return null;
-
-  let statusText = holdPose.holdLine;
-  if (wrong) {
-    statusText = `Wrong turn — need ${move}`;
-  }
 
   return (
     <div className="solving-move-hint" style={panelStyle} aria-live="polite">
@@ -101,7 +94,9 @@ export function SolvingMoveHint({
           />
         </div>
 
-        <p className="solving-move-hint-status">{statusText}</p>
+        {wrong && (
+          <p className="solving-move-hint-status">Wrong turn — need {move}</p>
+        )}
         {onNext && <KeyboardHint action="go to the next move" />}
       </div>
     </div>
