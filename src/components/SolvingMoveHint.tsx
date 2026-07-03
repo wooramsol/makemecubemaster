@@ -8,18 +8,9 @@ import { SolvingCubeGuide } from './SolvingCubeGuide';
 const AUTO_PLAY_INTERVAL_MS = 3000;
 const AUTO_PLAY_STORAGE_KEY = 'makemecubemaster-solution-autoplay';
 
-function loadAutoPlayEnabled(): boolean {
+function clearLegacyAutoPlayPreference(): void {
   try {
-    const stored = localStorage.getItem(AUTO_PLAY_STORAGE_KEY);
-    return stored === null ? false : stored === 'true';
-  } catch {
-    return false;
-  }
-}
-
-function saveAutoPlayEnabled(enabled: boolean): void {
-  try {
-    localStorage.setItem(AUTO_PLAY_STORAGE_KEY, String(enabled));
+    localStorage.removeItem(AUTO_PLAY_STORAGE_KEY);
   } catch {
     // ignore
   }
@@ -57,10 +48,18 @@ export function SolvingMoveHint({
   canGoPrev = false,
 }: SolvingMoveHintProps) {
   const angleLabel = useMemo(() => getMoveAngleLabel(move), [move]);
-  const [autoPlay, setAutoPlay] = useState(loadAutoPlayEnabled);
+  const [autoPlay, setAutoPlay] = useState(false);
   const wrong = Boolean(wrongMove);
 
   const compact = isCompactViewport(viewportWidth);
+
+  useEffect(() => {
+    clearLegacyAutoPlayPreference();
+  }, []);
+
+  useEffect(() => {
+    setAutoPlay(false);
+  }, [facelet]);
 
   useEffect(() => {
     if (!visible || !autoPlay || !onNext || wrong) return undefined;
@@ -103,9 +102,7 @@ export function SolvingMoveHint({
                   className="solving-move-hint-autoplay-input"
                   checked={autoPlay}
                   onChange={(e) => {
-                    const next = e.target.checked;
-                    setAutoPlay(next);
-                    saveAutoPlayEnabled(next);
+                    setAutoPlay(e.target.checked);
                   }}
                 />
                 <span className="solving-move-hint-autoplay-switch" aria-hidden="true" />
