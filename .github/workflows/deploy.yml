@@ -33,6 +33,9 @@ jobs:
         env:
           VITE_BASE_PATH: /makemecubemaster/
 
+      - name: Stamp deploy
+        run: echo "${{ github.sha }}" > dist/deploy-sha.txt
+
       - name: Publish to gh-pages branch
         uses: peaceiris/actions-gh-pages@v4
         with:
