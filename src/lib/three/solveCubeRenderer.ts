@@ -153,7 +153,7 @@ export class SolveCubeRenderer {
   private guideWrong = false;
   private celebrationQuat = new THREE.Quaternion();
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, options: { antialias?: boolean } = {}) {
     this.scene.background = null;
     this.scene.add(new THREE.AmbientLight(0xffffff, 0.72));
     const key = new THREE.DirectionalLight(0xffffff, 1.05);
@@ -174,7 +174,7 @@ export class SolveCubeRenderer {
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       alpha: true,
-      antialias: true,
+      antialias: options.antialias ?? true,
       powerPreference: 'high-performance',
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -188,9 +188,9 @@ export class SolveCubeRenderer {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Supersample celebration renders without changing on-screen layout size. */
+  /** Celebration uses a modest DPR — sharp enough without doubling GPU load. */
   refreshCelebrationQuality(): void {
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio * 2, 4));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   }
 
   setFacelet(facelet: string): void {
@@ -402,7 +402,7 @@ export class SolveCubeRenderer {
     const phase = -sweep / 2;
     const radius = 1.22;
     const surface = normal.clone().multiplyScalar(CUBE_HALF + 0.18);
-    const steps = 40;
+    const steps = 24;
 
     const points: THREE.Vector3[] = [];
     for (let i = 0; i <= steps; i++) {
@@ -469,10 +469,13 @@ export class SolveCubeRenderer {
 
     const tumbleAxis = new THREE.Vector3();
     const deltaQuat = new THREE.Quaternion();
+    let lastFrameMs = 0;
+    const frameIntervalMs = 1000 / 30;
 
     const animate = (now: number) => {
       if (this.disposed) return;
-      if (!this.animating) {
+      if (!this.animating && now - lastFrameMs >= frameIntervalMs) {
+        lastFrameMs = now;
         const t = now * 0.001;
         tumbleAxis
           .set(
@@ -485,8 +488,8 @@ export class SolveCubeRenderer {
         this.celebrationQuat.multiply(deltaQuat);
         this.cubeRoot.quaternion.copy(this.celebrationQuat);
         this.cubeRoot.scale.setScalar(1 + 0.05 * Math.sin(t * 2.2));
+        this.renderFrame();
       }
-      this.renderFrame();
       this.rafId = requestAnimationFrame(animate);
     };
 

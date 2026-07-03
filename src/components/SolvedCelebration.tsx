@@ -27,7 +27,7 @@ export function SolvedCelebration({ visible, facelet, onScanAgain }: SolvedCeleb
     const wrap = cubeWrapRef.current;
     if (!visible || !canvas || !wrap) return undefined;
 
-    const renderer = new SolveCubeRenderer(canvas);
+    const renderer = new SolveCubeRenderer(canvas, { antialias: false });
     rendererRef.current = renderer;
     renderer.setFacelet(facelet && facelet.length === 54 ? facelet : solvedFacelet());
     renderer.startCelebrationAnim();

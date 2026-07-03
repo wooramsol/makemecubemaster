@@ -61,9 +61,11 @@ export function SolvingMoveHint({
     <div className="solving-move-hint" style={panelStyle} aria-live="polite">
       <div className={`solving-move-hint-card${wrong ? ' solving-move-hint-card--wrong' : ''}`}>
         <div className="solving-move-hint-header">
-          <span className="solving-move-hint-step">
-            {currentStep}/{totalSteps}
-          </span>
+          <div className="solving-move-hint-step-badge" aria-label={`Step ${currentStep} of ${totalSteps}`}>
+            <span className="solving-move-hint-step-current">{currentStep}</span>
+            <span className="solving-move-hint-step-sep">/</span>
+            <span className="solving-move-hint-step-total">{totalSteps}</span>
+          </div>
           <span className="solving-move-hint-move">
             {move} {guidance.symbol}
           </span>

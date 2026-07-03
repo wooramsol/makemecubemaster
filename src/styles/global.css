@@ -1286,6 +1286,38 @@ body,
   letter-spacing: 0.03em;
 }
 
+.solving-move-hint-step-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.solving-move-hint-step-current {
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+
+.solving-move-hint-step-sep {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.45);
+  margin: 0 1px;
+}
+
+.solving-move-hint-step-total {
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.82);
+}
+
 .solving-move-hint-move {
   flex: 1;
   font-size: 18px;

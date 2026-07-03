@@ -51,8 +51,11 @@ function spawnBurst(
   }
 }
 
+const MAX_PARTICLES = 120;
+const CONFETTI_DPR_CAP = 1.5;
+
 /** Canvas confetti bursts for celebration moments. Returns cleanup. */
-export function runConfetti(canvas: HTMLCanvasElement, durationMs = 6000): () => void {
+export function runConfetti(canvas: HTMLCanvasElement, durationMs = 5000): () => void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return () => undefined;
 
@@ -69,16 +72,18 @@ export function runConfetti(canvas: HTMLCanvasElement, durationMs = 6000): () =>
     const rect = canvas.getBoundingClientRect();
     width = Math.max(1, rect.width);
     height = Math.max(1, rect.height);
-    canvas.width = Math.floor(width * devicePixelRatio);
-    canvas.height = Math.floor(height * devicePixelRatio);
-    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    const dpr = Math.min(devicePixelRatio, CONFETTI_DPR_CAP);
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
 
   const burst = () => {
+    if (particles.length >= MAX_PARTICLES) return;
     const cx = width * (0.25 + Math.random() * 0.5);
     const cy = height * (0.2 + Math.random() * 0.25);
-    spawnBurst(particles, cx, cy, 70 + Math.floor(Math.random() * 40));
-    spawnBurst(particles, width * 0.5, height * 0.35, 50);
+    spawnBurst(particles, cx, cy, 28 + Math.floor(Math.random() * 14));
+    spawnBurst(particles, width * 0.5, height * 0.35, 18);
   };
 
   const tick = (now: number) => {
@@ -93,7 +98,7 @@ export function runConfetti(canvas: HTMLCanvasElement, durationMs = 6000): () =>
     if (elapsed < durationMs && now >= nextBurstMs) {
       burst();
       burstIndex++;
-      nextBurstMs = now + (burstIndex < 4 ? 280 + Math.random() * 220 : 900);
+      nextBurstMs = now + (burstIndex < 3 ? 380 + Math.random() * 220 : 1100);
     }
 
     ctx.clearRect(0, 0, width, height);
@@ -128,16 +133,20 @@ export function runConfetti(canvas: HTMLCanvasElement, durationMs = 6000): () =>
   };
 
   resize();
-  burst();
-  burstIndex = 1;
-  nextBurstMs = startMs + 350;
-  rafId = requestAnimationFrame(tick);
+  const startDelay = window.setTimeout(() => {
+    if (disposed) return;
+    burst();
+    burstIndex = 1;
+    nextBurstMs = performance.now() + 400;
+    rafId = requestAnimationFrame(tick);
+  }, 120);
 
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
 
   return () => {
     disposed = true;
+    clearTimeout(startDelay);
     cancelAnimationFrame(rafId);
     ro.disconnect();
     ctx.clearRect(0, 0, width, height);

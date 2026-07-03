@@ -70,32 +70,23 @@ export function SolvingCubeGuide({
     const prevIndex = playedIndexRef.current;
     playedIndexRef.current = currentIndex;
 
-    const finish = async () => {
+    const showMoveGuide = async (move: Move | null) => {
       if (rendererRef.current !== renderer) return;
       if (renderer.getFacelet() !== facelet) {
         renderer.setFacelet(facelet);
       }
-      if (currentMove) {
-        await renderer.animateOrientForMove(currentMove);
-        renderer.setMoveArrow(currentMove, false);
+      if (move) {
+        renderer.setMoveArrow(move, Boolean(wrongMove));
+        await renderer.animateOrientForMove(move);
       } else {
         renderer.setMoveArrow(null);
       }
       renderer.renderFrame();
     };
 
-    // A physical move was recognized — animate it before showing the next arrow.
+    // Next / Enter — facelet already advanced; orient to the new hold pose.
     if (prevIndex >= 0 && currentIndex > prevIndex && currentIndex - prevIndex <= 2) {
-      const completed = moves.slice(prevIndex, currentIndex);
-      queueRef.current = queueRef.current.then(async () => {
-        if (rendererRef.current !== renderer) return;
-        renderer.setMoveArrow(null);
-        for (const move of completed) {
-          await renderer.animateOrientForMove(move);
-          await renderer.animateMove(move);
-        }
-        await finish();
-      });
+      queueRef.current = queueRef.current.then(() => showMoveGuide(currentMove));
       return;
     }
 
@@ -103,17 +94,27 @@ export function SolvingCubeGuide({
       const undone = moves.slice(currentIndex, prevIndex).reverse();
       queueRef.current = queueRef.current.then(async () => {
         if (rendererRef.current !== renderer) return;
-        renderer.setMoveArrow(null);
+        if (currentMove) {
+          renderer.setMoveArrow(currentMove, Boolean(wrongMove));
+        }
         for (const move of undone) {
           await renderer.animateMove(inverseMove(move));
         }
-        await finish();
+        if (renderer.getFacelet() !== facelet) {
+          renderer.setFacelet(facelet);
+        }
+        if (currentMove) {
+          await renderer.animateOrientForMove(currentMove);
+        } else {
+          renderer.setMoveArrow(null);
+        }
+        renderer.renderFrame();
       });
       return;
     }
 
-    queueRef.current = queueRef.current.then(() => finish());
-  }, [facelet, moves, currentIndex]);
+    queueRef.current = queueRef.current.then(() => showMoveGuide(currentMove));
+  }, [facelet, moves, currentIndex, wrongMove]);
 
   useEffect(() => {
     const renderer = rendererRef.current;
