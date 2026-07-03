@@ -357,11 +357,12 @@ body,
   max-width: calc(100% - 20px);
   padding: 8px 12px 10px;
   border-radius: 14px;
-  background: rgba(0, 0, 0, 0.78);
+  background: rgba(0, 0, 0, 0.42);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   pointer-events: none;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+  overflow: visible;
 }
 
 .scanned-faces-bar--interactive {
@@ -388,7 +389,8 @@ body,
   gap: 5px;
   flex-wrap: nowrap;
   overflow-x: auto;
-  padding-bottom: 2px;
+  overflow-y: visible;
+  padding: 4px 3px 2px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
@@ -407,11 +409,12 @@ body,
 }
 
 .face-grid-mini--guide .face-grid-mini-cell--placeholder:not(.face-grid-mini-cell--guide-center) {
-  opacity: 0.35;
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 .face-grid-mini--next {
-  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.75);
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.85);
   border-radius: 6px;
 }
 
@@ -426,11 +429,12 @@ body,
   align-items: center;
   gap: 3px;
   border: none;
-  padding: 0;
+  padding: 2px;
   margin: 0;
   background: transparent;
   font: inherit;
   color: inherit;
+  box-sizing: border-box;
 }
 
 .face-grid-mini--clickable {
@@ -438,6 +442,7 @@ body,
   border-radius: 6px;
   padding: 2px;
   transition: background 0.15s ease, box-shadow 0.15s ease;
+  box-sizing: border-box;
 }
 
 .face-grid-mini--clickable:hover {
@@ -454,7 +459,11 @@ body,
 }
 
 .face-grid-mini--empty {
-  opacity: 0.45;
+  opacity: 1;
+}
+
+.scanned-faces-bar .face-color-grid--mini {
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .face-color-grid {
@@ -492,7 +501,8 @@ body,
 }
 
 .face-grid-mini-cell--placeholder {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 .face-grid-mini-label {

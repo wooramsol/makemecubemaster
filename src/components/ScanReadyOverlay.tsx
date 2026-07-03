@@ -48,7 +48,6 @@ export function ScanReadyOverlay({
         {savedColors && (
           <p className="scan-ready-sub">Using saved colour calibration</p>
         )}
-        <p className="scan-ready-sub">Scan in order: white → red → yellow → orange → green → blue</p>
         <button type="button" className="capture-button capture-button--primary" onClick={onStart}>
           Start scan
         </button>
