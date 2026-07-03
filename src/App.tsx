@@ -126,7 +126,7 @@ export default function App() {
         <CameraView setVideoRef={setVideoRef} onDimensions={handleDimensions} />
         <div className="app-header">
           <AppTitle />
-          <AppPhaseBar phase={state.phase} />
+          <AppPhaseBar phase={state.phase} onGoToCalibration={resetColorCalibration} />
         </div>
 
         {!isBooting && !hasError && (
@@ -154,8 +154,11 @@ export default function App() {
               visible={state.phase === 'scanReady'}
               feedback={state.detectionFeedback}
               savedColors={state.colorsCalibrated}
+              frameWidth={dimensions.width}
+              frameHeight={dimensions.height}
+              viewportWidth={viewportSize.width}
+              viewportHeight={viewportSize.height}
               onStart={startLiveScan}
-              onResetColors={resetColorCalibration}
             />
 
             <ScannedFacesBar
@@ -183,7 +186,6 @@ export default function App() {
               knownFaces={state.knownFaces}
               progress={state.liveScanProgress}
               rescanTargetFace={state.rescanTargetFace}
-              onResetColors={resetColorCalibration}
             />
 
             <SolvingCubeAROverlay

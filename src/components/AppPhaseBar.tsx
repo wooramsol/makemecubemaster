@@ -3,7 +3,7 @@ import type { AppPhase } from '../types';
 const STEPS = [
   { label: 'Colour Calibration', phases: ['colorLearn'] as const },
   { label: 'Scanning', phases: ['scanReady', 'liveScan', 'computing'] as const },
-  { label: 'Solve Guide', phases: ['solving', 'solved'] as const },
+  { label: 'Solution', phases: ['solving', 'solved'] as const },
 ] as const;
 
 const HIDDEN_PHASES = new Set<AppPhase>(['loading', 'camera', 'error']);
@@ -17,9 +17,10 @@ function stepIndexForPhase(phase: AppPhase): number {
 
 interface AppPhaseBarProps {
   phase: AppPhase;
+  onGoToCalibration?: () => void;
 }
 
-export function AppPhaseBar({ phase }: AppPhaseBarProps) {
+export function AppPhaseBar({ phase, onGoToCalibration }: AppPhaseBarProps) {
   if (HIDDEN_PHASES.has(phase)) return null;
 
   const activeIndex = stepIndexForPhase(phase);
@@ -31,17 +32,36 @@ export function AppPhaseBar({ phase }: AppPhaseBarProps) {
         {STEPS.map((step, index) => {
           const state =
             index < activeIndex ? 'done' : index === activeIndex ? 'active' : 'pending';
+          const isCalibrationLink = index === 0 && activeIndex > 0 && Boolean(onGoToCalibration);
 
-          return (
-            <li
-              key={step.label}
-              className={`app-phase-bar-step app-phase-bar-step--${state}`}
-              aria-current={state === 'active' ? 'step' : undefined}
-            >
+          const content = (
+            <>
               <span className="app-phase-bar-num" aria-hidden="true">
                 {index + 1}
               </span>
               <span className="app-phase-bar-label">{step.label}</span>
+            </>
+          );
+
+          return (
+            <li key={step.label} className="app-phase-bar-item">
+              {isCalibrationLink ? (
+                <button
+                  type="button"
+                  className={`app-phase-bar-step app-phase-bar-step--${state} app-phase-bar-step--link`}
+                  onClick={onGoToCalibration}
+                  aria-current={state === 'active' ? 'step' : undefined}
+                >
+                  {content}
+                </button>
+              ) : (
+                <div
+                  className={`app-phase-bar-step app-phase-bar-step--${state}`}
+                  aria-current={state === 'active' ? 'step' : undefined}
+                >
+                  {content}
+                </div>
+              )}
             </li>
           );
         })}

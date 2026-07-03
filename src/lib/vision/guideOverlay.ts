@@ -93,6 +93,18 @@ export function getSolvingScanOverlayRect(
   return getGuideOverlayRect(frameWidth, frameHeight, containerWidth, containerHeight);
 }
 
+/** Center a panel inside the guide frame (scan-ready controls, etc.). */
+export function getPanelInsideGuideStyle(
+  guideRect: GuideOverlayRect,
+): { left: string; top: string; width: string; height: string } {
+  return {
+    left: `${guideRect.left}px`,
+    top: `${guideRect.top}px`,
+    width: `${guideRect.width}px`,
+    height: `${guideRect.height}px`,
+  };
+}
+
 /** Place a side panel to the right of the guide frame, vertically centered in viewport. */
 export function getPanelBesideGuideStyle(
   guideRect: GuideOverlayRect,

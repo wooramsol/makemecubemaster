@@ -87,6 +87,7 @@ body,
 
 .app-phase-bar {
   margin-top: 6px;
+  pointer-events: auto;
 }
 
 .app-phase-bar-list {
@@ -96,6 +97,10 @@ body,
   gap: 4px;
   list-style: none;
   flex-wrap: wrap;
+}
+
+.app-phase-bar-item {
+  display: contents;
 }
 
 .app-phase-bar-step {
@@ -111,6 +116,18 @@ body,
   white-space: nowrap;
   color: rgba(255, 255, 255, 0.38);
   background: rgba(255, 255, 255, 0.06);
+}
+
+.app-phase-bar-step--link {
+  border: none;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.app-phase-bar-step--link:hover {
+  color: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .app-phase-bar-step--done {
@@ -722,53 +739,49 @@ body,
 .scan-ready-overlay {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 10;
   pointer-events: none;
 }
 
-.scan-ready-panel {
+.scan-ready-in-guide {
   position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: max(28px, env(safe-area-inset-bottom));
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
   pointer-events: auto;
-  width: min(92vw, 320px);
   text-align: center;
-  z-index: 10;
-}
-
-.scan-ready-step {
-  font-size: 14px;
-  font-weight: 600;
-  margin-bottom: 4px;
 }
 
 .scan-ready-hint {
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 600;
-  margin-bottom: 4px;
-}
-
-.scan-ready-distance {
-  font-size: 11px;
-  opacity: 0.7;
-  margin-bottom: 6px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
 }
 
 .scan-ready-sub {
-  font-size: 12px;
-  opacity: 0.75;
-  margin-bottom: 10px;
-  line-height: 1.4;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.72);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
 }
 
-.scan-ready-panel .capture-button {
+.scan-ready-in-guide .capture-button {
+  width: auto;
+  min-width: min(72%, 168px);
   margin-top: 0;
+  flex-shrink: 0;
+}
+
+.scan-ready-in-guide .keyboard-hint {
+  margin-top: 2px;
+  font-size: 10px;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
 }
 
 .scan-ready-reset,

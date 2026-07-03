@@ -6,7 +6,6 @@ interface LiveScanOverlayProps {
   knownFaces: FaceId[];
   progress: number;
   rescanTargetFace?: FaceId | null;
-  onResetColors?: () => void;
 }
 
 export function LiveScanOverlay({
@@ -14,7 +13,6 @@ export function LiveScanOverlay({
   knownFaces,
   progress,
   rescanTargetFace = null,
-  onResetColors,
 }: LiveScanOverlayProps) {
   if (phase !== 'liveScan') return null;
 
@@ -32,11 +30,6 @@ export function LiveScanOverlay({
         </p>
       ) : (
         <p className="calibration-hint">Scan each face</p>
-      )}
-      {onResetColors && (
-        <button type="button" className="color-reset-button color-reset-button--compact" onClick={onResetColors}>
-          Reset color calibration
-        </button>
       )}
     </div>
   );
