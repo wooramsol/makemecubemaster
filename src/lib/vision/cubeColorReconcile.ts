@@ -1,6 +1,6 @@
 import type { FaceId, ReadColor, StickerColor } from '../../types';
 import { emptyColorCounts } from './colorClassifier';
-import { isKnownColor } from './readColorUtils';
+import { isKnownColor, toStickerColors } from './readColorUtils';
 
 const FACE_CENTER: Record<FaceId, StickerColor> = {
   U: 'W',
@@ -709,6 +709,146 @@ export function detectSuspiciousScanFaces(
   return issues;
 }
 
+const PALETTE_FACE_ORDER: FaceId[] = ['U', 'F', 'R', 'B', 'L', 'D'];
+
+function imbalanceWouldBalance(
+  imbalance: Record<StickerColor, number>,
+  from: StickerColor,
+  to: StickerColor,
+): boolean {
+  const next = { ...imbalance };
+  next[from]--;
+  next[to]++;
+  return STICKER_COLORS.every((c) => next[c] === 0);
+}
+
+function scoreSingleFixCandidate(
+  faceId: FaceId,
+  colors: StickerColor[],
+  read: StickerColor,
+  replacement: StickerColor,
+  imbalance: Record<StickerColor, number>,
+): number {
+  let score = 0;
+  if (imbalance[read] > 0 && imbalance[replacement] < 0) score += 100;
+  score += (6 - getSwapCost(read, replacement)) * 10;
+
+  const center = FACE_CENTER[faceId];
+  if (read !== center) score += 40;
+
+  const edges = colors.filter((_, index) => index !== 4);
+  const surplusColors = STICKER_COLORS.filter((c) => imbalance[c] > 0);
+  if (surplusColors.length > 0 && edges.every((c) => c === surplusColors[0])) {
+    score -= 90;
+  }
+
+  const mismatchedEdges = edges.filter((c) => c !== center).length;
+  score += mismatchedEdges * 6;
+
+  return score;
+}
+
+/** Faces where changing one edge sticker would fix the global colour counts. */
+function findSingleSwapFixFaces(
+  faces: Map<FaceId, StickerColor[]>,
+  imbalance: Record<StickerColor, number>,
+): FaceId[] {
+  const faceScores = new Map<FaceId, number>();
+
+  for (const [faceId, colors] of faces) {
+    for (let i = 0; i < 9; i++) {
+      if (i === 4) continue;
+      const read = colors[i]!;
+      for (const replacement of STICKER_COLORS) {
+        if (replacement === read) continue;
+        if (!imbalanceWouldBalance(imbalance, read, replacement)) continue;
+
+        const score = scoreSingleFixCandidate(faceId, colors, read, replacement, imbalance);
+        faceScores.set(faceId, Math.max(faceScores.get(faceId) ?? -Infinity, score));
+      }
+    }
+  }
+
+  if (faceScores.size === 0) return [];
+
+  const top = Math.max(...faceScores.values());
+  return PALETTE_FACE_ORDER.filter((id) => faceScores.get(id) === top);
+}
+
+function scoreFacesBySurplusStickers(
+  faces: Map<FaceId, StickerColor[]>,
+  imbalance: Record<StickerColor, number>,
+): FaceId[] {
+  const surplus = STICKER_COLORS.filter((c) => imbalance[c] > 0);
+  if (surplus.length === 0) return [];
+
+  const scores = new Map<FaceId, number>();
+  for (const [faceId, colors] of faces) {
+    let score = 0;
+    for (let i = 0; i < 9; i++) {
+      if (i === 4) continue;
+      const c = colors[i]!;
+      if (surplus.includes(c)) score += imbalance[c];
+    }
+    if (score > 0) scores.set(faceId, score);
+  }
+
+  if (scores.size === 0) return [];
+
+  const top = Math.max(...scores.values());
+  return PALETTE_FACE_ORDER.filter((id) => scores.get(id) === top);
+}
+
+/** Guess which scanned faces are most likely misread. */
+export function suggestRescanFaces(faces: Map<FaceId, StickerColor[]>): FaceId[] {
+  const imbalance = getStickerImbalance(faces);
+  const singleFix = findSingleSwapFixFaces(faces, imbalance);
+  if (singleFix.length > 0) return singleFix;
+
+  const suspicious = detectSuspiciousScanFaces(faces);
+  if (suspicious.length > 0) {
+    const ids = [...new Set(suspicious.map((issue) => issue.faceId))];
+    return PALETTE_FACE_ORDER.filter((id) => ids.includes(id));
+  }
+
+  return scoreFacesBySurplusStickers(faces, imbalance);
+}
+
+function formatRescanFaceLabels(faceIds: FaceId[]): string {
+  const labels = faceIds.map((id) => FACE_LABEL[id]);
+  if (labels.length === 1) return `the ${labels[0]} face`;
+  if (labels.length === 2) return `${labels[0]} and ${labels[1]} faces`;
+  return `${labels.slice(0, -1).join(', ')}, and ${labels[labels.length - 1]} faces`;
+}
+
+/** User-facing colour-mismatch message with re-scan guidance. */
+export function formatColourMismatchError(faces: Map<FaceId, StickerColor[]>): string {
+  const counts = formatImbalanceHint(faces);
+  const suggested = suggestRescanFaces(faces);
+
+  if (suggested.length > 0) {
+    const detail = counts ? ` (${counts})` : '';
+    return `Colour mismatch${detail}. Re-scan ${formatRescanFaceLabels(suggested)} in the palette.`;
+  }
+
+  return counts ? `Colour mismatch (${counts}).` : 'Colour mismatch.';
+}
+
+export function solveMapFromScannedRecord(
+  record: Partial<Record<FaceId, ReadColor[]>>,
+): Map<FaceId, StickerColor[]> | null {
+  const allFaces: FaceId[] = ['U', 'D', 'F', 'B', 'R', 'L'];
+  if (!allFaces.every((id) => record[id]?.length === 9)) return null;
+
+  const map = new Map<FaceId, StickerColor[]>();
+  for (const faceId of allFaces) {
+    const colors = [...toStickerColors(record[faceId]!)] as StickerColor[];
+    colors[4] = FACE_CENTER[faceId];
+    map.set(faceId, colors);
+  }
+  return map;
+}
+
 export function formatScanQualityHint(issues: ScanQualityIssue[]): string {
   if (issues.length === 0) return '';
 
@@ -716,10 +856,10 @@ export function formatScanQualityHint(issues: ScanQualityIssue[]): string {
   const primary = issues[0]!.message;
 
   if (labels.length === 1) {
-    return `${primary}. Tap ${labels[0]} in the bar to re-scan that face.`;
+    return `${primary} Re-scan the ${labels[0]} face in the palette.`;
   }
 
-  return `${primary}. Re-scan these faces: ${labels.join(', ')}.`;
+  return `${primary} Re-scan these faces in the palette: ${labels.join(', ')}.`;
 }
 
 export function isCubeColorBalanced(faces: Map<FaceId, StickerColor[]>): boolean {

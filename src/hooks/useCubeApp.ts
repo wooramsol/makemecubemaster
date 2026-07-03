@@ -37,7 +37,7 @@ import {
 import { detectWrongMoveFromColors } from '../lib/cube/detectWrongMove';
 import { createSolverWorker, type SolverResponse } from '../lib/cube/solverClient';
 import { emptyColorCounts, getCalibrationFeedback, isColorsReadable } from '../lib/vision/colorClassifier';
-import { formatImbalanceHint, isCubeColorBalanced, hasUncertainCells } from '../lib/vision/cubeColorReconcile';
+import { formatColourMismatchError, isCubeColorBalanced, hasUncertainCells, solveMapFromScannedRecord } from '../lib/vision/cubeColorReconcile';
 import {
   COLOR_LEARN_ORDER,
   calibrateLearnedColor,
@@ -220,11 +220,15 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       solveTimeoutRef.current = setTimeout(() => {
         setState((s) => {
           if (s.phase !== 'computing') return s;
+          const solveMap = solveMapFromScannedRecord(s.scannedFaceColors);
+          const error =
+            solveMap && !isCubeColorBalanced(solveMap)
+              ? formatColourMismatchError(solveMap)
+              : 'Solve timed out. Colours may have been misread.';
           return {
             ...s,
             phase: 'error',
-            error:
-              'Solve timed out. Colours may have been misread.',
+            error,
           };
         });
       }, 25_000);
@@ -451,11 +455,18 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
           if (msg.id !== undefined && msg.id !== requestId.current) return;
           clearSolveTimeout();
           solveTriggeredRef.current = false;
-          setState((s) => ({
-            ...s,
-            phase: 'error',
-            error: msg.message,
-          }));
+          setState((s) => {
+            const solveMap = solveMapFromScannedRecord(s.scannedFaceColors);
+            const error =
+              solveMap && !isCubeColorBalanced(solveMap)
+                ? formatColourMismatchError(solveMap)
+                : msg.message;
+            return {
+              ...s,
+              phase: 'error',
+              error,
+            };
+          });
         }
       };
 
@@ -670,12 +681,11 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
             }
 
             if (!isCubeColorBalanced(solveMap)) {
-              const hint = formatImbalanceHint(solveMap);
               setState((s) => ({
                 ...s,
                 phase: 'error',
                 scannedFaceColors: scannedRecord,
-                error: hint ? `Colour mismatch (${hint}).` : 'Colour mismatch.',
+                error: formatColourMismatchError(solveMap),
               }));
               return;
             }
