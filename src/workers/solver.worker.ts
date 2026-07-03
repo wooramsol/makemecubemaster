@@ -112,7 +112,7 @@ function solveFaceletInChildWorker(facelet: string, timeoutMs: number): Promise<
 }
 
 const UNSOLVABLE_MESSAGE =
-  'Could not build a valid cube from the scan. Colours were likely misread — tap faces in the palette to re-scan.';
+  'Could not build a valid cube from the scan. Colours were likely misread.';
 
 self.onmessage = (event: MessageEvent<SolverMessage>) => {
   const msg = event.data;

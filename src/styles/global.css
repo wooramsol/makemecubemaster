@@ -599,8 +599,10 @@ body,
 .error-screen {
   width: 100%;
   height: 100%;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 16px;
   background: #000;
   color: rgba(255, 255, 255, 0.9);
@@ -638,22 +640,42 @@ body,
   }
 }
 
-.error-screen p {
-  max-width: 80%;
+.error-screen p,
+.error-message {
+  max-width: min(90%, 360px);
   text-align: center;
   line-height: 1.5;
   color: #ff6b6b;
 }
 
 .error-screen--rescan {
-  place-items: start center;
-  padding-top: calc(
-    max(8px, env(safe-area-inset-top)) + var(--app-title-height) + var(--scanned-bar-height) + 40px
-  );
+  justify-content: flex-start;
+  padding: calc(max(8px, env(safe-area-inset-top)) + var(--app-title-height) + 8px) 16px 24px;
+  gap: 0;
+}
+
+.error-screen--rescan .scanned-faces-bar {
+  position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
+  margin: 0 auto 20px;
+  flex-shrink: 0;
+}
+
+.error-screen-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  padding: 0 8px;
 }
 
 .error-rescan-hint {
-  max-width: 80%;
+  max-width: min(90%, 360px);
   text-align: center;
   line-height: 1.5;
   font-size: 15px;
@@ -1478,26 +1500,72 @@ body,
   flex-shrink: 0;
 }
 
-.solving-move-hint-autoplay {
+.solving-move-hint-autoplay-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
   pointer-events: auto;
-  align-self: flex-start;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 999px;
-  min-height: var(--touch-target-min);
-  padding: 8px 12px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.solving-move-hint-autoplay-label {
   font-size: 12px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.78);
-  background: rgba(255, 255, 255, 0.08);
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  white-space: nowrap;
+  letter-spacing: 0.02em;
 }
 
-.solving-move-hint-autoplay--on {
-  color: #052e16;
+.solving-move-hint-autoplay-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.solving-move-hint-autoplay-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: background 0.2s ease;
+}
+
+.solving-move-hint-autoplay-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  transition: transform 0.2s ease;
+}
+
+.solving-move-hint-autoplay-input:checked + .solving-move-hint-autoplay-switch {
   background: rgba(134, 239, 172, 0.92);
-  border-color: rgba(134, 239, 172, 0.95);
+}
+
+.solving-move-hint-autoplay-input:checked + .solving-move-hint-autoplay-switch::after {
+  transform: translateX(18px);
+}
+
+.solving-move-hint-autoplay-input:focus-visible + .solving-move-hint-autoplay-switch {
+  outline: 2px solid rgba(134, 239, 172, 0.85);
+  outline-offset: 2px;
 }
 
 .solving-move-hint-prev,
@@ -2529,9 +2597,22 @@ body,
     gap: 8px;
   }
 
-  .solving-move-hint--compact .solving-move-hint-autoplay {
+  .solving-move-hint--compact .solving-move-hint-autoplay-label {
     font-size: 11px;
-    padding: 8px 10px;
+  }
+
+  .solving-move-hint--compact .solving-move-hint-autoplay-switch {
+    width: 42px;
+    height: 24px;
+  }
+
+  .solving-move-hint--compact .solving-move-hint-autoplay-switch::after {
+    width: 18px;
+    height: 18px;
+  }
+
+  .solving-move-hint--compact .solving-move-hint-autoplay-input:checked + .solving-move-hint-autoplay-switch::after {
+    transform: translateX(18px);
   }
 
   .solving-move-hint--compact .solving-move-hint-next {

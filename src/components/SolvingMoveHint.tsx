@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { Move } from '../types';
 import { getMoveAngleLabel } from '../lib/cube/moveRotationDisplay';
 import { getSolvingMoveHintPanelStyle, isCompactViewport } from '../lib/vision/guideOverlay';
@@ -62,14 +62,6 @@ export function SolvingMoveHint({
 
   const compact = isCompactViewport(viewportWidth);
 
-  const toggleAutoPlay = useCallback(() => {
-    setAutoPlay((prev) => {
-      const next = !prev;
-      saveAutoPlayEnabled(next);
-      return next;
-    });
-  }, []);
-
   useEffect(() => {
     if (!visible || !autoPlay || !onNext || wrong) return undefined;
 
@@ -128,14 +120,20 @@ export function SolvingMoveHint({
               </div>
             )}
           </div>
-          <button
-            type="button"
-            className={`solving-move-hint-autoplay${autoPlay ? ' solving-move-hint-autoplay--on' : ''}`}
-            onClick={toggleAutoPlay}
-            aria-pressed={autoPlay}
-          >
-            Auto-play {autoPlay ? 'on' : 'off'}
-          </button>
+          <label className="solving-move-hint-autoplay-toggle">
+            <span className="solving-move-hint-autoplay-label">Auto-play</span>
+            <input
+              type="checkbox"
+              className="solving-move-hint-autoplay-input"
+              checked={autoPlay}
+              onChange={(e) => {
+                const next = e.target.checked;
+                setAutoPlay(next);
+                saveAutoPlayEnabled(next);
+              }}
+            />
+            <span className="solving-move-hint-autoplay-switch" aria-hidden="true" />
+          </label>
         </div>
 
         <div className="solving-move-hint-stage">

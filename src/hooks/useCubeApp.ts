@@ -224,7 +224,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
             ...s,
             phase: 'error',
             error:
-              'Solve timed out. Colours may have been misread — tap faces in the palette to re-scan.',
+              'Solve timed out. Colours may have been misread.',
           };
         });
       }, 25_000);
@@ -664,7 +664,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
                 ...s,
                 phase: 'error',
                 scannedFaceColors: scannedRecord,
-                error: 'Some stickers are still unclear. Tap faces in the palette to re-scan.',
+                error: 'Some stickers are still unclear.',
               }));
               return;
             }
@@ -675,9 +675,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
                 ...s,
                 phase: 'error',
                 scannedFaceColors: scannedRecord,
-                error: hint
-                  ? `Colour mismatch (${hint}). Tap affected faces in the palette to re-scan.`
-                  : 'Colour mismatch. Tap faces in the palette to re-scan.',
+                error: hint ? `Colour mismatch (${hint}).` : 'Colour mismatch.',
               }));
               return;
             }

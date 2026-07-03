@@ -263,22 +263,24 @@ export default function App() {
 
         {hasError && !isBooting && (
           <div className={`error-screen overlay${canRescanFromPalette ? ' error-screen--rescan' : ''}`}>
-            <ScannedFacesBar
-              visible={showScannedFaces}
-              scannedFaces={state.scannedFaceColors}
-              interactive={canRescanFromPalette}
-              onRescanFace={requestRescanFace}
-            />
-            <p>{state.error ?? webcamState.error}</p>
-            {canRescanFromPalette ? (
-              <p className="error-rescan-hint">Tap a face in the palette above to re-scan.</p>
-            ) : (
-              <div className="error-actions">
-                <button type="button" className="error-button primary" onClick={resetColorCalibration}>
-                  Re-calibrate colours
-                </button>
-              </div>
+            {canRescanFromPalette && (
+              <ScannedFacesBar
+                visible={showScannedFaces}
+                scannedFaces={state.scannedFaceColors}
+                interactive
+                onRescanFace={requestRescanFace}
+              />
             )}
+            <div className="error-screen-body">
+              <p className="error-message">{state.error ?? webcamState.error}</p>
+              {!canRescanFromPalette && (
+                <div className="error-actions">
+                  <button type="button" className="error-button primary" onClick={resetColorCalibration}>
+                    Re-calibrate colours
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
