@@ -135,13 +135,6 @@ export function SolvingMoveHint({
 
         <div className={`solving-move-hint-stage${compact ? ' solving-move-hint-stage--compact' : ''}`}>
           <div className={`solving-cube-guide-shell${compact ? ' solving-cube-guide-shell--compact' : ''}`}>
-            {!compact && (
-              <div className="solving-cube-guide-move-slot solving-cube-guide-move-slot--top">
-                <p className="solving-move-hint-move" aria-label={`${move} ${angleLabel}`}>
-                  {move} {angleLabel}
-                </p>
-              </div>
-            )}
             <div className="solving-cube-guide-viewport">
               <SolvingCubeGuide
                 facelet={facelet}
@@ -151,8 +144,15 @@ export function SolvingMoveHint({
                 compact={compact}
               />
             </div>
+            {!compact && (
+              <div className="solving-cube-guide-move-slot solving-cube-guide-move-slot--overlay-top">
+                <p className="solving-move-hint-move" aria-label={`${move} ${angleLabel}`}>
+                  {move} {angleLabel}
+                </p>
+              </div>
+            )}
             {compact && (
-              <div className="solving-cube-guide-move-slot solving-cube-guide-move-slot--side">
+              <div className="solving-cube-guide-move-slot solving-cube-guide-move-slot--overlay-side">
                 <p
                   className="solving-move-hint-move solving-move-hint-move--side"
                   aria-label={`${move} ${angleLabel}`}

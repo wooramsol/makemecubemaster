@@ -1491,7 +1491,7 @@ body,
   margin: 0;
   padding: 0;
   text-align: center;
-  font-size: clamp(14px, 4vw, 17px);
+  font-size: clamp(18px, 4.8vw, 22px);
   font-weight: 800;
   color: #facc15;
   letter-spacing: 0.04em;
@@ -1502,7 +1502,7 @@ body,
 .solving-move-hint-move--side {
   display: block;
   text-align: center;
-  font-size: 18px;
+  font-size: 22px;
   line-height: 1.2;
 }
 
@@ -1609,24 +1609,16 @@ body,
 }
 
 .solving-cube-guide-shell {
-  --solving-move-band-height: 28px;
+  position: relative;
   --solving-cube-height: 188px;
   --solving-cube-shell-height-mobile: 168px;
+  height: var(--solving-cube-height);
   border-radius: 10px;
   overflow: hidden;
   background: radial-gradient(circle at 50% 32%, #1f2937, #0b0f16 78%);
 }
 
-.solving-cube-guide-shell:not(.solving-cube-guide-shell--compact) {
-  display: grid;
-  grid-template-rows: var(--solving-move-band-height) var(--solving-cube-height);
-  height: calc(var(--solving-move-band-height) + var(--solving-cube-height));
-}
-
 .solving-cube-guide-shell--compact {
-  display: grid;
-  grid-template-columns: 1fr minmax(72px, 30%);
-  grid-template-rows: var(--solving-cube-shell-height-mobile);
   height: var(--solving-cube-shell-height-mobile);
 }
 
@@ -1636,31 +1628,37 @@ body,
   justify-content: center;
   min-height: 0;
   min-width: 0;
+  pointer-events: none;
+  z-index: 2;
 }
 
-.solving-cube-guide-move-slot--top {
+.solving-cube-guide-move-slot--overlay-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 26%;
+  transform: translateY(-50%);
   padding: 0 8px;
 }
 
-.solving-cube-guide-move-slot--side {
-  padding: 0 10px 0 6px;
+.solving-cube-guide-move-slot--overlay-side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 42%;
+  justify-content: center;
+  padding-right: 16%;
+  padding-left: 4%;
 }
 
 .solving-cube-guide-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  height: 100%;
-}
-
-.solving-cube-guide-shell--compact .solving-cube-guide-move-slot--side {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.solving-cube-guide-shell--compact .solving-cube-guide-viewport {
-  grid-column: 1;
-  grid-row: 1;
 }
 
 .selfie-cube-guide {
@@ -2700,11 +2698,13 @@ body,
   }
 
   .solving-move-hint-stage--compact .solving-move-hint-move--side {
-    font-size: 19px;
+    font-size: 24px;
   }
 
-  .solving-move-hint--compact .solving-cube-guide-move-slot--side {
-    padding: 0 12px 0 8px;
+  .solving-move-hint--compact .solving-cube-guide-move-slot--overlay-side {
+    width: 44%;
+    padding-right: 18%;
+    padding-left: 6%;
   }
 
   .solving-move-hint-stage {
