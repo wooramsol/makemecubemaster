@@ -20,6 +20,17 @@ export const SOLVING_GUIDE_SIZE_RATIO = GUIDE_SIZE_RATIO;
 /** 흰색 기준용 중앙 스팟 (가이드 대비 한 변 비율) — 옆 색 번짐 회피 */
 export const WB_SPOT_RATIO = 1 / 3;
 
+/** When set, scan guide is anchored here in frame Y (null = vertically centred). */
+let scanGuideFrameY: number | null = null;
+
+export function setScanGuideFrameY(frameY: number | null): void {
+  scanGuideFrameY = frameY;
+}
+
+export function getScanGuideFrameY(): number | null {
+  return scanGuideFrameY;
+}
+
 /** 화면 중앙 정사각형 가이드 (카메라 프레임 좌표) */
 export function getGuideSquare(
   frameWidth: number,
@@ -27,9 +38,13 @@ export function getGuideSquare(
   sizeRatio = GUIDE_SIZE_RATIO,
 ) {
   const size = Math.min(frameWidth, frameHeight) * sizeRatio;
+  const y =
+    scanGuideFrameY !== null
+      ? Math.max(0, Math.min(scanGuideFrameY, frameHeight - size))
+      : (frameHeight - size) / 2;
   return {
     x: (frameWidth - size) / 2,
-    y: (frameHeight - size) / 2,
+    y,
     size,
   };
 }

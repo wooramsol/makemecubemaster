@@ -1,5 +1,6 @@
-import { getGuideSquare, getColorSampleSpot, getGuideSizeRatio } from './roi';
+import { getGuideSquare, getColorSampleSpot, getGuideSizeRatio, setScanGuideFrameY } from './roi';
 import { SELFIE_CAMERA_MODE } from './selfieView';
+import type { AppPhase } from '../../types';
 
 export interface GuideOverlayRect {
   left: number;
@@ -98,6 +99,94 @@ export const COMPACT_VIEWPORT_MAX = 520;
 
 export function isCompactViewport(width: number): boolean {
   return width > 0 && width <= COMPACT_VIEWPORT_MAX;
+}
+
+/** Matches mobile `--app-title-height` (title + phase bar). */
+export const COMPACT_APP_HEADER_HEIGHT = 96;
+
+/** Space for the scanned-faces strip during live scan. */
+export const COMPACT_SCANNED_BAR_HEIGHT = 52;
+
+const COMPACT_GUIDE_TOP_GAP = 10;
+
+/** Viewport Y for the top edge of the dashed scan guide on compact screens. */
+export function getCompactGuideTopViewport(reserveScannedBar: boolean): number {
+  const top = 8 + COMPACT_APP_HEADER_HEIGHT + COMPACT_GUIDE_TOP_GAP;
+  if (reserveScannedBar) {
+    return top + COMPACT_SCANNED_BAR_HEIGHT + 6;
+  }
+  return top;
+}
+
+/** Inverse of cover-map: viewport top → frame Y. */
+export function frameYForViewportTop(
+  viewportTop: number,
+  frameWidth: number,
+  frameHeight: number,
+  containerWidth: number,
+  containerHeight: number,
+): number {
+  const { scale, offsetY } = getCoverTransform(
+    frameWidth,
+    frameHeight,
+    containerWidth,
+    containerHeight,
+  );
+  return (viewportTop - offsetY) / scale;
+}
+
+export function computeCompactScanGuideFrameY(
+  frameWidth: number,
+  frameHeight: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  sizeRatio: number,
+  reserveScannedBar: boolean,
+): number {
+  const size = Math.min(frameWidth, frameHeight) * sizeRatio;
+  const viewportTop = getCompactGuideTopViewport(reserveScannedBar);
+  const frameY = frameYForViewportTop(
+    viewportTop,
+    frameWidth,
+    frameHeight,
+    viewportWidth,
+    viewportHeight,
+  );
+  return Math.max(0, Math.min(frameY, frameHeight - size));
+}
+
+function reserveScannedBarForPhase(phase: AppPhase): boolean {
+  return phase === 'liveScan' || phase === 'computing' || phase === 'error';
+}
+
+/** Keep vision sampling and dashed overlay aligned on resize / phase change. */
+export function syncScanGuideLayout(
+  viewportWidth: number,
+  viewportHeight: number,
+  frameWidth: number,
+  frameHeight: number,
+  phase: AppPhase,
+): number {
+  const ratio = getGuideSizeRatio(viewportWidth);
+  if (
+    isCompactViewport(viewportWidth) &&
+    frameWidth > 0 &&
+    frameHeight > 0 &&
+    viewportHeight > 0
+  ) {
+    const frameY = computeCompactScanGuideFrameY(
+      frameWidth,
+      frameHeight,
+      viewportWidth,
+      viewportHeight,
+      ratio,
+      reserveScannedBarForPhase(phase),
+    );
+    setScanGuideFrameY(frameY);
+  } else {
+    setScanGuideFrameY(null);
+  }
+  return ratio;
 }
 
 /** Center a panel inside the guide frame (scan-ready controls, etc.). */

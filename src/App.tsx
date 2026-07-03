@@ -91,10 +91,16 @@ export default function App() {
   }, [videoRef, webcamState.isReady]);
 
   useEffect(() => {
-    if (viewportSize.width > 0) {
-      syncViewportLayout(viewportSize.width);
+    if (viewportSize.width > 0 && dimensions.width > 0) {
+      syncViewportLayout(
+        viewportSize.width,
+        viewportSize.height,
+        dimensions.width,
+        dimensions.height,
+        state.phase,
+      );
     }
-  }, [viewportSize.width, syncViewportLayout]);
+  }, [viewportSize, dimensions, state.phase, syncViewportLayout]);
 
   const colorLearnTarget = COLOR_LEARN_ORDER[state.colorLearnIndex] ?? 'R';
 
