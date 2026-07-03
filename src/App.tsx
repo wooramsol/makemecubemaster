@@ -179,6 +179,9 @@ export default function App() {
               interactive={state.phase === 'liveScan'}
               onRescanFace={requestRescanFace}
               rescanTargetFace={state.rescanTargetFace}
+              frameWidth={dimensions.width}
+              frameHeight={dimensions.height}
+              viewportWidth={viewportSize.width}
             />
 
             <DetectionOverlay
@@ -240,6 +243,9 @@ export default function App() {
             <ScannedFacesBar
               visible={showScannedFaces}
               scannedFaces={state.scannedFaceColors}
+              frameWidth={dimensions.width}
+              frameHeight={dimensions.height}
+              viewportWidth={viewportSize.width}
             />
             <LoadingScreen overlay message="Computing…" />
           </>
@@ -260,6 +266,9 @@ export default function App() {
                 scannedFaces={state.scannedFaceColors}
                 interactive
                 onRescanFace={requestRescanFace}
+                frameWidth={dimensions.width}
+                frameHeight={dimensions.height}
+                viewportWidth={viewportSize.width}
               />
             )}
             <div className="error-screen-body">
