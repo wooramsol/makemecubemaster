@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import Cube from 'cubejs';
 import type { FaceId, Move } from '../../types';
 import { FACE_NORMALS, isDoubleMove, isPrimeMove, moveFace, MOVE_AXES } from '../cube/moves';
-import { getSelfieHoldPose } from '../cube/selfieHoldPose';
+import { getMoveHoldFace } from '../cube/moveGuidanceView';
 import {
   CUBIE_BODY_HEX,
   cubiesFromFacelet,
@@ -31,27 +31,11 @@ export function displayMoveAngle(move: Move): number {
   return sign * (isDoubleMove(move) ? Math.PI : Math.PI / 2);
 }
 
-/** Rotate the guide cube so the turning face (arrow) points at the camera. */
-function eulerToShowTurnFace(move: Move): [number, number, number] {
-  const turn = moveFace(move);
-  const hold = getSelfieHoldPose(move);
-
-  switch (turn) {
-    case 'F':
-      return [-0.48, (3 * Math.PI) / 4, 0];
-    case 'B':
-      return [-0.48, Math.PI, 0];
-    case 'R':
-      return [-0.48, Math.PI / 2, 0];
-    case 'L':
-      return [-0.48, -Math.PI / 2, 0];
-    case 'U':
-      return [-1.05, hold.euler[1], 0];
-    case 'D':
-      return [0.88, hold.euler[1], 0];
-    default:
-      return hold.euler;
-  }
+/** Cube yaw so the move's hold face points at the camera (+Z). */
+function guideYawForHoldFace(holdFace: FaceId): number {
+  if (holdFace === 'R') return -Math.PI / 2;
+  if (holdFace === 'L') return Math.PI / 2;
+  return 0;
 }
 
 interface CubieMesh {
@@ -282,10 +266,26 @@ export class SolveCubeRenderer {
     this.renderFrame();
   }
 
-  /** Aim the turning face toward the fixed guide camera so the arrow stays visible. */
+  /**
+   * Orient the cube the way the user should hold it for this move:
+   * hold face toward the camera, turning layer peeking into view.
+   */
   orientForMove(move: Move): void {
-    const [pitch, yaw, roll] = eulerToShowTurnFace(move);
-    this.cubeRoot.rotation.set(pitch, yaw, roll);
+    const holdFace = getMoveHoldFace(move);
+    const layer = moveFace(move);
+    const baseYaw = guideYawForHoldFace(holdFace);
+
+    let pitch = 0;
+    let sideYaw = -0.32;
+    if (layer === 'D') {
+      pitch = -0.5;
+    } else if (layer !== 'U') {
+      const normal = new THREE.Vector3(...FACE_NORMALS[layer]);
+      normal.applyEuler(new THREE.Euler(0, baseYaw, 0));
+      sideYaw = normal.x >= 0 ? -0.45 : 0.45;
+    }
+
+    this.cubeRoot.rotation.set(pitch, baseYaw + sideYaw, 0);
     this.renderFrame();
   }
 

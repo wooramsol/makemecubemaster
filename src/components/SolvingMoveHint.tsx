@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { Move } from '../types';
 import { getMoveGuidanceView } from '../lib/cube/moveGuidanceView';
 import { getSelfieHoldPose } from '../lib/cube/selfieHoldPose';
-import { getTopCenterPanelStyle } from '../lib/vision/guideOverlay';
+import { getCenterRightPanelStyle } from '../lib/vision/guideOverlay';
 import { useConfirmKey } from '../hooks/useConfirmKey';
 import { KeyboardHint } from './KeyboardHint';
 import { SolvingCubeGuide } from './SolvingCubeGuide';
@@ -17,6 +17,7 @@ interface SolvingMoveHintProps {
   currentStep: number;
   totalSteps: number;
   viewportWidth: number;
+  viewportHeight: number;
   onNext?: () => void;
 }
 
@@ -30,15 +31,16 @@ export function SolvingMoveHint({
   currentStep,
   totalSteps,
   viewportWidth,
+  viewportHeight,
   onNext,
 }: SolvingMoveHintProps) {
   const guidance = useMemo(() => getMoveGuidanceView(move), [move]);
   const holdPose = useMemo(() => getSelfieHoldPose(move), [move]);
 
   const panelStyle = useMemo(() => {
-    if (!viewportWidth) return undefined;
-    return getTopCenterPanelStyle(viewportWidth);
-  }, [viewportWidth]);
+    if (!viewportWidth || !viewportHeight) return undefined;
+    return getCenterRightPanelStyle(viewportWidth, viewportHeight);
+  }, [viewportWidth, viewportHeight]);
 
   useConfirmKey(onNext ?? (() => undefined), visible && Boolean(onNext));
 

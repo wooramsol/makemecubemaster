@@ -216,6 +216,7 @@ export default function App() {
                 currentStep={currentStep}
                 totalSteps={totalSteps}
                 viewportWidth={viewportSize.width}
+                viewportHeight={viewportSize.height}
                 onNext={nextCurrentMove}
               />
             )}
