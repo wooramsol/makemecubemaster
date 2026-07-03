@@ -25,7 +25,7 @@
 
 ## 배포 (GitHub Pages)
 
-`main` 브랜치에 push하면 GitHub Actions가 `gh-pages` 브랜치로 자동 배포합니다.
+`main` 브랜치에 push하면 GitHub Actions(`.github/workflows/deploy.yml`)가 빌드 후 GitHub Pages에 배포합니다.
 
 ```bash
 npm run deploy   # 수동 배포 (동일 결과)
@@ -38,8 +38,10 @@ npm run deploy   # 수동 배포 (동일 결과)
 GitHub Pages가 아직 활성화되지 않은 경우, 아래 한 번만 설정하면 됩니다.
 
 1. https://github.com/wooramsol/makemecubemaster/settings/pages 열기
-2. **Source** → `Deploy from a branch`
-3. **Branch** → `gh-pages` / `/ (root)` 선택 → **Save**
+2. **Build and deployment** → **Source** → **GitHub Actions** 선택
+3. `main`에 push되면 `.github/workflows/deploy.yml`이 빌드 후 바로 배포합니다 (`actions/deploy-pages`)
+
+> 예전에 **Deploy from a branch** (`gh-pages`)로 설정했다면 **GitHub Actions**로 바꿔 주세요. `gh-pages` 브랜치용 빨간 `pages build and deployment` 실패 알림이 사라집니다.
 
 > 카메라 접근을 위해 HTTPS 환경이 필요합니다. GitHub Pages는 HTTPS를 기본 제공합니다.
 
