@@ -1636,7 +1636,7 @@ body,
   position: absolute;
   left: 0;
   right: 0;
-  top: 26%;
+  top: 18%;
   transform: translateY(-50%);
   padding: 0 8px;
 }
@@ -1646,10 +1646,10 @@ body,
   top: 0;
   bottom: 0;
   right: 0;
-  width: 42%;
+  width: 38%;
   justify-content: center;
-  padding-right: 16%;
-  padding-left: 4%;
+  padding-right: 8%;
+  padding-left: 2%;
 }
 
 .solving-cube-guide-viewport {
@@ -2702,9 +2702,9 @@ body,
   }
 
   .solving-move-hint--compact .solving-cube-guide-move-slot--overlay-side {
-    width: 44%;
-    padding-right: 18%;
-    padding-left: 6%;
+    width: 36%;
+    padding-right: 4%;
+    padding-left: 0;
   }
 
   .solving-move-hint-stage {
