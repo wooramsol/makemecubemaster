@@ -550,6 +550,15 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     beginLiveScan();
   }, [beginLiveScan]);
 
+  const scanAgainFromSolved = useCallback(() => {
+    solveTriggeredRef.current = false;
+    faceletRef.current = '';
+    frameProcessor.current?.setSolvingScanMode(false);
+    frameProcessor.current?.disableTracking();
+    expectedMoveRef.current = null;
+    beginLiveScan();
+  }, [beginLiveScan]);
+
   const requestRescanFace = useCallback((faceId: FaceId) => {
     const phase = phaseRef.current;
     // Also allowed from the error screen — drops back into live scanning.
@@ -1070,6 +1079,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     currentMove,
     confirmColorLearn,
     startLiveScan,
+    scanAgainFromSolved,
     requestRescanFace,
     retryLiveScan,
     retryColorLearn,

@@ -151,6 +151,7 @@ export class SolveCubeRenderer {
   private disposed = false;
   private guideMove: Move | null = null;
   private guideWrong = false;
+  private celebrationQuat = new THREE.Quaternion();
 
   constructor(canvas: HTMLCanvasElement) {
     this.scene.background = null;
@@ -185,6 +186,11 @@ export class SolveCubeRenderer {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+  }
+
+  /** Keep celebration renders sharp after layout changes. */
+  refreshCelebrationQuality(): void {
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
   }
 
   setFacelet(facelet: string): void {
@@ -291,7 +297,19 @@ export class SolveCubeRenderer {
    */
   setGuideView(): void {
     this.camera.position.set(0, 2.4, 9.6);
+    this.camera.fov = 42;
     this.camera.lookAt(0, 0, 0);
+    this.camera.updateProjectionMatrix();
+    this.renderFrame();
+  }
+
+  /** Closer camera + higher DPR for the solved celebration screen. */
+  setCelebrationView(): void {
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
+    this.camera.position.set(0, 1.5, 6.8);
+    this.camera.fov = 34;
+    this.camera.lookAt(0, 0, 0);
+    this.camera.updateProjectionMatrix();
     this.renderFrame();
   }
 
@@ -443,20 +461,30 @@ export class SolveCubeRenderer {
     this.rafId = requestAnimationFrame(spin);
   }
 
-  /** Centered solved-cube spin with a smooth breathe in/out scale. */
+  /** Centered solved cube — tumbling on a free axis with breathe scale. */
   startCelebrationAnim(): void {
-    this.setGuideView();
+    this.setCelebrationView();
     this.cubeRoot.rotation.set(0.38, 0.75, 0.08);
     this.cubeRoot.scale.setScalar(1);
+    this.celebrationQuat.setFromEuler(this.cubeRoot.rotation);
+
+    const tumbleAxis = new THREE.Vector3();
+    const deltaQuat = new THREE.Quaternion();
 
     const animate = (now: number) => {
       if (this.disposed) return;
       if (!this.animating) {
         const t = now * 0.001;
-        this.idleAngle += 0.016;
-        this.cubeRoot.rotation.y = this.idleAngle;
-        this.cubeRoot.rotation.x = 0.32 + Math.sin(t * 0.65) * 0.14;
-        this.cubeRoot.rotation.z = Math.sin(t * 0.4) * 0.06;
+        tumbleAxis
+          .set(
+            Math.sin(t * 0.71) * 0.55 + 0.25,
+            Math.cos(t * 0.53) * 0.45 + 0.55,
+            Math.sin(t * 0.43) * 0.5 + 0.35,
+          )
+          .normalize();
+        deltaQuat.setFromAxisAngle(tumbleAxis, 0.017);
+        this.celebrationQuat.multiply(deltaQuat);
+        this.cubeRoot.quaternion.copy(this.celebrationQuat);
         this.cubeRoot.scale.setScalar(1 + 0.09 * Math.sin(t * 2.2));
       }
       this.renderFrame();

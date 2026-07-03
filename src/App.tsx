@@ -31,6 +31,7 @@ export default function App() {
     nextCurrentMove,
     prevCurrentMove,
     resetColorCalibration,
+    scanAgainFromSolved,
   } = useCubeApp(videoRef);
   const viewportRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
@@ -227,7 +228,11 @@ export default function App() {
             )}
 
             {isSolved && (
-              <SolvedCelebration visible facelet={state.solvingFacelet || null} />
+              <SolvedCelebration
+                visible
+                facelet={state.solvingFacelet || null}
+                onScanAgain={scanAgainFromSolved}
+              />
             )}
           </>
         )}

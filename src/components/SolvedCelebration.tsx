@@ -6,9 +6,10 @@ import { runConfetti } from '../lib/ui/confetti';
 interface SolvedCelebrationProps {
   visible: boolean;
   facelet: string | null;
+  onScanAgain?: () => void;
 }
 
-export function SolvedCelebration({ visible, facelet }: SolvedCelebrationProps) {
+export function SolvedCelebration({ visible, facelet, onScanAgain }: SolvedCelebrationProps) {
   const confettiRef = useRef<HTMLCanvasElement>(null);
   const cubeCanvasRef = useRef<HTMLCanvasElement>(null);
   const cubeWrapRef = useRef<HTMLDivElement>(null);
@@ -33,6 +34,7 @@ export function SolvedCelebration({ visible, facelet }: SolvedCelebrationProps) 
 
     const resize = () => {
       const rect = wrap.getBoundingClientRect();
+      renderer.refreshCelebrationQuality();
       renderer.resize(rect.width, rect.height);
     };
 
@@ -57,6 +59,11 @@ export function SolvedCelebration({ visible, facelet }: SolvedCelebrationProps) 
         <div ref={cubeWrapRef} className="solved-celebration-cube">
           <canvas ref={cubeCanvasRef} className="solved-celebration-cube-canvas" />
         </div>
+        {onScanAgain && (
+          <button type="button" className="solved-celebration-again" onClick={onScanAgain}>
+            다시하기
+          </button>
+        )}
       </div>
     </div>
   );
