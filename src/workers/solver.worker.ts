@@ -59,18 +59,15 @@ function resolveFacelet(
   const deadline = Date.now() + budgetMs;
   const faces = facesFromRecord(scannedFaces);
 
-  // Always search per-face rotations/mirrors — scan direction is arbitrary and
-  // the raw facelet may already be solvable while stickers are turned wrong.
+  // Search per-face rotations/mirrors; pick the solvable layout closest to the scan.
   let resolved = findSolvableFacelet(faces, isSolvableFacelet, {
     maxOrientations: 8,
-    preferOriented: true,
     deadlineMs: remainingMs(deadline),
   });
   if (resolved) return resolved;
 
   resolved = findSolvableFacelet(faces, isSolvableFacelet, {
     maxOrientations: 4,
-    preferOriented: true,
     deadlineMs: remainingMs(deadline),
   });
   if (resolved) return resolved;

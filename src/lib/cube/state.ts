@@ -28,7 +28,7 @@ export function buildFaceletFromMap(map: Map<FaceId, StickerColor[]>): string {
   return result;
 }
 
-const FACELET_ORDER: FaceId[] = ['U', 'R', 'F', 'D', 'L', 'B'];
+export const FACELET_ORDER: FaceId[] = ['U', 'R', 'F', 'D', 'L', 'B'];
 
 const STICKER_TO_FACE_LETTER: Record<StickerColor, FaceId> = {
   W: 'U',

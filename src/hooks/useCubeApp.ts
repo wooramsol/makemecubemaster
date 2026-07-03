@@ -12,7 +12,7 @@ import type {
   SolvingFeedback,
   StickerColor,
 } from '../types';
-import { buildFaceletFromMap, faceletToFaceMap } from '../lib/cube/state';
+import { buildFaceletFromMap, faceletToFaceMap, FACELET_ORDER } from '../lib/cube/state';
 import { moveFace, inverseMove } from '../lib/cube/moves';
 import { getMoveHoldFace, isHoldFaceAligned } from '../lib/cube/moveGuidanceView';
 import {
@@ -708,7 +708,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
 
             const facelet = buildFaceletFromMap(solveMap);
             const pose = lastPoseRef.current;
-            const solveCaptures = [...solveMap.values()].map((colors) => [...colors]);
+            const solveCaptures = FACELET_ORDER.map((faceId) => [...solveMap.get(faceId)!]);
             setState((s) => ({
               ...s,
               phase: 'computing',

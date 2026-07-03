@@ -1,7 +1,11 @@
 import Cube from 'cubejs';
 import { describe, expect, it } from 'vitest';
 import type { FaceId, StickerColor } from '../../types';
-import { findSolvableFacelet, rotateFaceClockwise } from './faceOrientation';
+import {
+  findSolvableFacelet,
+  rotateFaceClockwise,
+  scanLayoutMatchScore,
+} from './faceOrientation';
 import { isFaceletColorBalanced } from './faceletValidate';
 import { isFaceletStructurallyValid } from './faceletStructure';
 import { isCubePhysicallySolvable } from './solvability';
@@ -53,7 +57,6 @@ describe('findSolvableFacelet orientation correction', () => {
     expect(isSolvableFacelet(rawFacelet)).toBe(false);
 
     const oriented = findSolvableFacelet(scanned, isSolvableFacelet, {
-      preferOriented: true,
       maxOrientations: 8,
     });
     expect(oriented).toBe(canonical);
@@ -64,9 +67,20 @@ describe('findSolvableFacelet orientation correction', () => {
     const faces = faceletToFaceMap(canonical);
 
     const oriented = findSolvableFacelet(faces, isSolvableFacelet, {
-      preferOriented: true,
       maxOrientations: 8,
     });
     expect(oriented).toBe(canonical);
+  });
+
+  it('prefers the raw scan layout when it is already solvable', () => {
+    const canonical = Cube.random().asString();
+    const faces = faceletToFaceMap(canonical);
+
+    const oriented = findSolvableFacelet(faces, isSolvableFacelet, {
+      maxOrientations: 8,
+    });
+
+    expect(oriented).toBe(canonical);
+    expect(scanLayoutMatchScore(faces, faceletToFaceMap(oriented!))).toBe(54);
   });
 });
