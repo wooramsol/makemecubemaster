@@ -19,12 +19,15 @@ interface AppPhaseBarProps {
   phase: AppPhase;
   onGoToCalibration?: () => void;
   onGoToScanning?: () => void;
+  /** Saved calibration exists — allow skipping back to scan from colour learn. */
+  canReturnToScanning?: boolean;
 }
 
 export function AppPhaseBar({
   phase,
   onGoToCalibration,
   onGoToScanning,
+  canReturnToScanning = false,
 }: AppPhaseBarProps) {
   if (HIDDEN_PHASES.has(phase)) return null;
 
@@ -38,7 +41,10 @@ export function AppPhaseBar({
           const state =
             index < activeIndex ? 'done' : index === activeIndex ? 'active' : 'pending';
           const isCalibrationLink = index === 0 && activeIndex > 0 && Boolean(onGoToCalibration);
-          const isScanningLink = index === 1 && activeIndex === 2 && Boolean(onGoToScanning);
+          const isScanningLink =
+            index === 1 &&
+            Boolean(onGoToScanning) &&
+            (activeIndex === 2 || (activeIndex === 0 && canReturnToScanning));
           const isLink = isCalibrationLink || isScanningLink;
 
           const content = (

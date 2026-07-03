@@ -55,13 +55,29 @@ export function getLearnedLabRefs(): Record<StickerColor, [number, number, numbe
   return refs;
 }
 
-export function resetColorReferences(): void {
+export function clearInMemoryColorReferences(): void {
   learnedLabs = {};
   calibrated = false;
+}
+
+export function resetColorReferences(): void {
+  clearInMemoryColorReferences();
   try {
     localStorage.removeItem(COLOR_CALIBRATION_STORAGE_KEY);
   } catch {
     // ignore storage errors
+  }
+}
+
+/** True when a full saved calibration exists in localStorage. */
+export function hasPersistedColorCalibration(): boolean {
+  try {
+    const raw = localStorage.getItem(COLOR_CALIBRATION_STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as Partial<Record<StickerColor, [number, number, number]>>;
+    return COLOR_LEARN_ORDER.every((c) => parsed[c]);
+  } catch {
+    return false;
   }
 }
 

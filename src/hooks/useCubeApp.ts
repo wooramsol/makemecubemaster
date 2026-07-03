@@ -43,6 +43,7 @@ import { formatColourMismatchError, formatArrangementFailureError, isCubeColorBa
 import {
   COLOR_LEARN_ORDER,
   calibrateLearnedColor,
+  clearInMemoryColorReferences,
   loadPersistedColorReferences,
   resetColorReferences,
   type ColorLearnSample,
@@ -353,8 +354,12 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     [],
   );
 
-  const enterColorLearn = useCallback(() => {
-    resetColorReferences();
+  const enterColorLearn = useCallback((options?: { preservePersistedCalibration?: boolean }) => {
+    if (options?.preservePersistedCalibration) {
+      clearInMemoryColorReferences();
+    } else {
+      resetColorReferences();
+    }
     resetScanWhiteCalibration();
     liveAccumulator.current.reset();
     solveTriggeredRef.current = false;
@@ -586,7 +591,30 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     beginLiveScan();
   }, [beginLiveScan]);
 
-  const scanAgainFromSolved = useCallback(() => {
+  const goToScanning = useCallback(() => {
+    const phase = phaseRef.current;
+
+    if (phase === 'colorLearn') {
+      if (!loadPersistedColorReferences()) return;
+      solveTriggeredRef.current = false;
+      faceletRef.current = '';
+      frameProcessor.current?.setSolvingScanMode(false);
+      frameProcessor.current?.disableTracking();
+      expectedMoveRef.current = null;
+      resetSolvingStepState(solvingStepStateRef.current);
+      enterScanReady();
+      setState((s) => ({
+        ...s,
+        colorsCalibrated: true,
+        colorLearnError: null,
+        solution: null,
+        solvingFeedback: initialSolvingFeedback,
+        solvingFacelet: '',
+        solutionSessionKey: '',
+      }));
+      return;
+    }
+
     solveTriggeredRef.current = false;
     faceletRef.current = '';
     frameProcessor.current?.setSolvingScanMode(false);
@@ -602,6 +630,8 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       solutionSessionKey: '',
     }));
   }, [enterScanReady]);
+
+  const scanAgainFromSolved = goToScanning;
 
   const requestRescanFace = useCallback((faceId: FaceId) => {
     const phase = phaseRef.current;
@@ -1089,10 +1119,13 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     enterColorLearn();
   }, [enterColorLearn]);
 
-  const resetColorCalibration = useCallback(() => {
-    clearSolveTimeout();
-    enterColorLearn();
-  }, [clearSolveTimeout, enterColorLearn]);
+  const resetColorCalibration = useCallback(
+    (options?: { preservePersistedCalibration?: boolean }) => {
+      clearSolveTimeout();
+      enterColorLearn(options);
+    },
+    [clearSolveTimeout, enterColorLearn],
+  );
 
   const skipCurrentMove = useCallback(() => {
     const solution = solutionRef.current;
@@ -1176,6 +1209,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     confirmColorLearn,
     startLiveScan,
     scanAgainFromSolved,
+    goToScanning,
     requestRescanFace,
     retryLiveScan,
     retryColorLearn,

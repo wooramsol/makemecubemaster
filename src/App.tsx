@@ -13,7 +13,7 @@ import { LoadingScreen } from './components/LoadingScreen';
 import { ScanReadyOverlay } from './components/ScanReadyOverlay';
 import { useCubeApp } from './hooks/useCubeApp';
 import { useWebcam } from './hooks/useWebcam';
-import { COLOR_HEX, COLOR_LEARN_ORDER } from './lib/vision/colorReference';
+import { COLOR_HEX, COLOR_LEARN_ORDER, hasPersistedColorCalibration } from './lib/vision/colorReference';
 import { faceletToFaceMap } from './lib/cube/state';
 import type { FaceId, StickerColor } from './types';
 import './styles/global.css';
@@ -32,6 +32,7 @@ export default function App() {
     prevCurrentMove,
     resetColorCalibration,
     scanAgainFromSolved,
+    goToScanning,
     syncViewportLayout,
     setAutoPlayEnabled,
   } = useCubeApp(videoRef);
@@ -137,8 +138,9 @@ export default function App() {
           <AppTitle />
           <AppPhaseBar
             phase={state.phase}
-            onGoToCalibration={resetColorCalibration}
-            onGoToScanning={scanAgainFromSolved}
+            onGoToCalibration={() => resetColorCalibration({ preservePersistedCalibration: true })}
+            onGoToScanning={goToScanning}
+            canReturnToScanning={hasPersistedColorCalibration()}
           />
         </div>
 
@@ -270,7 +272,7 @@ export default function App() {
               <p className="error-message">{state.error ?? webcamState.error}</p>
               {!canRescanFromPalette && (
                 <div className="error-actions">
-                  <button type="button" className="error-button primary" onClick={resetColorCalibration}>
+                  <button type="button" className="error-button primary" onClick={() => resetColorCalibration()}>
                     Re-calibrate colours
                   </button>
                 </div>
