@@ -1450,17 +1450,15 @@ body,
 .solving-move-hint-card {
   padding: 10px 12px 12px;
   border-radius: 18px;
-  background: rgba(12, 12, 16, 0.48);
+  background: rgba(0, 0, 0, 0.42);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.38),
-    0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
 }
 
 .solving-move-hint-card--wrong {
   box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.38),
+    0 4px 18px rgba(0, 0, 0, 0.25),
     0 0 0 2px rgba(255, 107, 107, 0.55);
 }
 
@@ -1656,7 +1654,9 @@ body,
   height: var(--solving-cube-height);
   border-radius: 10px;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 32%, #1f2937, #0b0f16 78%);
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .solving-cube-guide-shell--compact {
@@ -1960,7 +1960,7 @@ body,
 
 .solving-move-hint-stage .iso-cube-guide-svg {
   max-width: 100%;
-  background: #111827;
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 10px;
   padding: 4px;
 }
