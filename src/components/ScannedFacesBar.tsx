@@ -37,7 +37,7 @@ export function ScannedFacesBar({
     >
       <p className="scanned-faces-bar-title">Scanned {scannedCount}/6</p>
       {interactive && scannedCount > 0 && (
-        <p className="scanned-faces-bar-hint">Tap a face to re-scan</p>
+        <p className="scanned-faces-bar-hint">Tap a face in the palette to re-scan</p>
       )}
       <div className="scanned-faces-bar-grid">
         {ALL_FACES.map((faceId) => (

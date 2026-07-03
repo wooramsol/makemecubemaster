@@ -126,6 +126,8 @@ export default function App() {
     }
   }, [state.solvingFacelet]);
 
+  const canRescanFromPalette = Object.keys(state.scannedFaceColors).length > 0;
+
   return (
     <main className="app">
       <div
@@ -260,19 +262,23 @@ export default function App() {
         )}
 
         {hasError && !isBooting && (
-          <div className="error-screen overlay">
+          <div className={`error-screen overlay${canRescanFromPalette ? ' error-screen--rescan' : ''}`}>
             <ScannedFacesBar
               visible={showScannedFaces}
               scannedFaces={state.scannedFaceColors}
-              interactive={Object.keys(state.scannedFaceColors).length > 0}
+              interactive={canRescanFromPalette}
               onRescanFace={requestRescanFace}
             />
             <p>{state.error ?? webcamState.error}</p>
-            <div className="error-actions">
-              <button type="button" className="error-button primary" onClick={resetColorCalibration}>
-                Re-calibrate colours
-              </button>
-            </div>
+            {canRescanFromPalette ? (
+              <p className="error-rescan-hint">Tap a face in the palette above to re-scan.</p>
+            ) : (
+              <div className="error-actions">
+                <button type="button" className="error-button primary" onClick={resetColorCalibration}>
+                  Re-calibrate colours
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
