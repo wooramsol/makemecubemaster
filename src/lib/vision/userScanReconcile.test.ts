@@ -51,8 +51,9 @@ describe('scan reconcile helpers', () => {
 
     const suggested = suggestRescanFaces(faces);
     expect(suggested).toEqual(['D']);
-    expect(formatColourMismatchError(faces)).toContain('Y face');
-    expect(formatColourMismatchError(faces)).toContain('palette');
+    expect(formatColourMismatchError(faces)).toBe(
+      'Could not build a valid cube from the scan. Please re-scan all faces.',
+    );
   });
 
   it('rebalances G/B and O/Y misreads before solve', () => {

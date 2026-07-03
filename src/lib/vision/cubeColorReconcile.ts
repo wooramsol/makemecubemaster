@@ -814,33 +814,18 @@ export function suggestRescanFaces(faces: Map<FaceId, StickerColor[]>): FaceId[]
   return scoreFacesBySurplusStickers(faces, imbalance);
 }
 
-function formatRescanFaceLabels(faceIds: FaceId[]): string {
-  const labels = faceIds.map((id) => FACE_LABEL[id]);
-  if (labels.length === 1) return `the ${labels[0]} face`;
-  if (labels.length === 2) return `${labels[0]} and ${labels[1]} faces`;
-  return `${labels.slice(0, -1).join(', ')}, and ${labels[labels.length - 1]} faces`;
-}
+/** Shared user-facing message when scan colours cannot form a valid cube. */
+export const SCAN_RESCAN_MESSAGE =
+  'Could not build a valid cube from the scan. Please re-scan all faces.';
 
 /** User-facing colour-mismatch message with re-scan guidance. */
-export function formatColourMismatchError(faces: Map<FaceId, StickerColor[]>): string {
-  const counts = formatImbalanceHint(faces);
-  const suggested = suggestRescanFaces(faces);
-
-  if (suggested.length > 0) {
-    const detail = counts ? ` (${counts})` : '';
-    return `Colour mismatch${detail}. Re-scan ${formatRescanFaceLabels(suggested)} in the palette.`;
-  }
-
-  return counts ? `Colour mismatch (${counts}).` : 'Colour mismatch.';
+export function formatColourMismatchError(_faces: Map<FaceId, StickerColor[]>): string {
+  return SCAN_RESCAN_MESSAGE;
 }
 
-/** Balanced counts but solver could not assemble a valid cube — suggest re-scans. */
-export function formatArrangementFailureError(faces: Map<FaceId, StickerColor[]>): string {
-  const suggested = suggestRescanFaces(faces);
-  if (suggested.length > 0) {
-    return `Could not build a valid cube from the scan. Re-scan ${formatRescanFaceLabels(suggested)} in the palette.`;
-  }
-  return 'Could not build a valid cube from the scan. Colours were likely misread.';
+/** Balanced counts but solver could not assemble a valid cube. */
+export function formatArrangementFailureError(_faces: Map<FaceId, StickerColor[]>): string {
+  return SCAN_RESCAN_MESSAGE;
 }
 
 export function solveMapFromScannedRecord(
@@ -860,15 +845,7 @@ export function solveMapFromScannedRecord(
 
 export function formatScanQualityHint(issues: ScanQualityIssue[]): string {
   if (issues.length === 0) return '';
-
-  const labels = [...new Set(issues.map((issue) => issue.label))];
-  const primary = issues[0]!.message;
-
-  if (labels.length === 1) {
-    return `${primary} Re-scan the ${labels[0]} face in the palette.`;
-  }
-
-  return `${primary} Re-scan these faces in the palette: ${labels.join(', ')}.`;
+  return SCAN_RESCAN_MESSAGE;
 }
 
 export function isCubeColorBalanced(faces: Map<FaceId, StickerColor[]>): boolean {
