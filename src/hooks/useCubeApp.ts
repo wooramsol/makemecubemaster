@@ -88,6 +88,8 @@ export interface CubeAppState {
   lastCapturedFace: FaceId | null;
   solvingFeedback: SolvingFeedback;
   solvingFacelet: string;
+  /** Stable id for a solve run; used to reset auto-play only on new sessions. */
+  solutionSessionKey: string;
 }
 
 const initialFeedback: DetectionFeedback = {
@@ -143,6 +145,7 @@ const initialState: CubeAppState = {
   lastCapturedFace: null,
   solvingFeedback: initialSolvingFeedback,
   solvingFacelet: '',
+  solutionSessionKey: '',
 };
 
 export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
@@ -357,6 +360,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       detectionFeedback: initialFeedback,
       liveScanNeedsClearerCenter: false,
       rescanTargetFace: null,
+      solutionSessionKey: '',
     }));
     frameProcessor.current?.disableTracking();
     expectedMoveRef.current = null;
@@ -379,6 +383,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       detectionFeedback: initialFeedback,
       liveScanNeedsClearerCenter: false,
       rescanTargetFace: null,
+      solutionSessionKey: '',
     }));
     frameProcessor.current?.disableTracking();
     expectedMoveRef.current = null;
@@ -401,6 +406,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       detectionFeedback: initialFeedback,
       liveScanNeedsClearerCenter: false,
       rescanTargetFace: null,
+      solutionSessionKey: '',
     }));
     frameProcessor.current?.disableTracking();
     expectedMoveRef.current = null;
@@ -431,6 +437,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
             detectionFeedback: initialFeedback,
             solvingFeedback: initialSolvingFeedback,
             solvingFacelet: msg.facelet,
+            solutionSessionKey: `${msg.facelet}:${msg.moves.join(' ')}`,
             scannedFaceColors: scannedFacesFromMap(faceletToFaceMap(msg.facelet)),
             currentPose: lastPoseRef.current ?? s.currentPose,
           }));
@@ -570,6 +577,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       solution: null,
       solvingFeedback: initialSolvingFeedback,
       solvingFacelet: '',
+      solutionSessionKey: '',
     }));
   }, [enterScanReady]);
 

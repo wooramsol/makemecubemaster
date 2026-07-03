@@ -232,6 +232,7 @@ export default function App() {
                 totalSteps={totalSteps}
                 viewportWidth={viewportSize.width}
                 viewportHeight={viewportSize.height}
+                autoPlaySessionKey={state.solutionSessionKey}
                 onNext={nextCurrentMove}
                 onPrev={prevCurrentMove}
                 canGoPrev={(state.solution?.currentIndex ?? 0) > 0}

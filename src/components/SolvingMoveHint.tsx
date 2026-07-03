@@ -27,6 +27,7 @@ interface SolvingMoveHintProps {
   totalSteps: number;
   viewportWidth: number;
   viewportHeight: number;
+  autoPlaySessionKey: string;
   onNext?: () => void;
   onPrev?: () => void;
   canGoPrev?: boolean;
@@ -43,6 +44,7 @@ export function SolvingMoveHint({
   totalSteps,
   viewportWidth,
   viewportHeight,
+  autoPlaySessionKey,
   onNext,
   onPrev,
   canGoPrev = false,
@@ -59,7 +61,7 @@ export function SolvingMoveHint({
 
   useEffect(() => {
     setAutoPlay(false);
-  }, [facelet]);
+  }, [autoPlaySessionKey]);
 
   useEffect(() => {
     if (!visible || !autoPlay || !onNext || wrong) return undefined;
