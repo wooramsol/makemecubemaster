@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { FaceId, StickerColor } from '../../types';
 import {
   findSolvableFacelet,
+  orientedLayoutMatchScore,
   rotateFaceClockwise,
   scanLayoutMatchScore,
 } from './faceOrientation';
@@ -57,7 +58,7 @@ describe('findSolvableFacelet orientation correction', () => {
     expect(isSolvableFacelet(rawFacelet)).toBe(false);
 
     const oriented = findSolvableFacelet(scanned, isSolvableFacelet);
-    expect(oriented).toBe(canonical);
+    expect(oriented?.facelet).toBe(canonical);
   });
 
   it('keeps identity when it is the only solvable orientation', () => {
@@ -65,7 +66,7 @@ describe('findSolvableFacelet orientation correction', () => {
     const faces = faceletToFaceMap(canonical);
 
     const oriented = findSolvableFacelet(faces, isSolvableFacelet);
-    expect(oriented).toBe(canonical);
+    expect(oriented?.facelet).toBe(canonical);
   });
 
   it('prefers the raw scan layout when it is already solvable', () => {
@@ -74,8 +75,8 @@ describe('findSolvableFacelet orientation correction', () => {
 
     const oriented = findSolvableFacelet(faces, isSolvableFacelet);
 
-    expect(oriented).toBe(canonical);
-    expect(scanLayoutMatchScore(faces, faceletToFaceMap(oriented!))).toBe(54);
+    expect(oriented?.facelet).toBe(canonical);
+    expect(scanLayoutMatchScore(faces, faceletToFaceMap(oriented!.facelet))).toBe(54);
   });
 
   it('prefers cross-face edge agreement over a wrong global rotation', () => {
@@ -87,6 +88,16 @@ describe('findSolvableFacelet orientation correction', () => {
     const oriented = findSolvableFacelet(scanned, isSolvableFacelet, {
       rawFaces: scanned,
     });
-    expect(oriented).toBe(canonical);
+    expect(oriented?.facelet).toBe(canonical);
+  });
+
+  it('scores oriented raw grids when comparing rotation candidates', () => {
+    const canonical = Cube.random().asString();
+    const canonicalMap = faceletToFaceMap(canonical);
+    const scanned = rotateScannedFaces(canonicalMap, { F: 1 });
+    const indices = [0, 0, 3, 0, 0, 0];
+
+    expect(orientedLayoutMatchScore(scanned, canonicalMap, indices)).toBe(54);
+    expect(scanLayoutMatchScore(scanned, canonicalMap)).toBeLessThan(54);
   });
 });

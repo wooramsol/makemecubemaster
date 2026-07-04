@@ -13,7 +13,6 @@ import type {
   StickerColor,
 } from '../types';
 import { buildFaceletFromMap, FACELET_ORDER } from '../lib/cube/state';
-import { inferScanOrientationIndices } from '../lib/cube/scanDisplayLayout';
 import { moveFace, inverseMove } from '../lib/cube/moves';
 import { getMoveHoldFace, isHoldFaceAligned } from '../lib/cube/moveGuidanceView';
 import {
@@ -465,10 +464,9 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         } else if (msg.type === 'resolved') {
           if (msg.id !== requestId.current) return;
           faceletRef.current = msg.facelet;
-          const orientations = inferScanOrientationIndices(scanLayoutFacesRef.current, msg.facelet);
           setState((s) => ({
             ...s,
-            scanFaceOrientations: orientations,
+            scanFaceOrientations: msg.orientationIndices,
           }));
         } else if (msg.type === 'solution') {
           if (msg.id !== requestId.current) return;

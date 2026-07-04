@@ -58,6 +58,27 @@ describe('scanDisplayLayout', () => {
     }
   });
 
+  it('jointly infers rotation when a single face is locally ambiguous', () => {
+    const canonical = Cube.random().asString();
+    const canonicalMap = faceletToFaceMap(canonical);
+    const scanned = rotateScannedFaces(canonicalMap, {
+      U: 1,
+      R: 2,
+      F: 3,
+      D: 1,
+      L: 2,
+      B: 3,
+    });
+
+    const indices = inferScanOrientationIndices(scanned, canonical);
+    const displayFacelet = faceletInScanLayout(canonical, indices);
+    const displayMap = faceletToFaceMap(displayFacelet);
+
+    for (const faceId of ['U', 'R', 'F', 'D', 'L', 'B'] as FaceId[]) {
+      expect(displayMap.get(faceId)).toEqual(scanned.get(faceId));
+    }
+  });
+
   it('prefers identity rotation when orientation inference ties', () => {
     const canonical = Cube.random().asString();
     const canonicalMap = faceletToFaceMap(canonical);

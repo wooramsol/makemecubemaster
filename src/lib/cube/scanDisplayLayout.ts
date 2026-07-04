@@ -1,5 +1,11 @@
 import type { FaceId, StickerColor } from '../../types';
-import { faceOrientationAtIndex, faceOrientationIndexCost, inverseFaceOrientationIndex } from './faceOrientation';
+import { rawEdgeAgreementScore } from './faceAdjacency';
+import {
+  faceOrientationAtIndex,
+  faceOrientationIndexCost,
+  inverseFaceOrientationIndex,
+  orientedLayoutMatchScore,
+} from './faceOrientation';
 import { buildFaceletFromMap, faceletToFaceMap, FACELET_ORDER } from './state';
 
 /** Apply one of four scan-orientation variants (90° rotations only). */
@@ -13,44 +19,49 @@ export function inverseOrientationIndex(forwardIndex: number): number {
 }
 
 /**
- * For each face, which rotation index maps the scanned grid to the solver facelet.
- * Uses the same face data that was sent to the solver worker.
+ * Jointly infer per-face rotation indices that map raw scans to the solver facelet.
+ * Considers all six faces together (edge agreement + sticker match), not per-face.
  */
 export function inferScanOrientationIndices(
   scannedFaces: Map<FaceId, StickerColor[]>,
   solverFacelet: string,
 ): Record<FaceId, number> {
-  const resolved = faceletToFaceMap(solverFacelet);
-  const result = {} as Record<FaceId, number>;
+  const canonical = faceletToFaceMap(solverFacelet);
+  const indices = [0, 0, 0, 0, 0, 0];
+  let bestEdge = -1;
+  let bestScore = -1;
+  let bestCost = Number.POSITIVE_INFINITY;
+  const best = {} as Record<FaceId, number>;
 
-  for (const faceId of FACELET_ORDER) {
-    const raw = scannedFaces.get(faceId);
-    const canonical = resolved.get(faceId);
-    if (!raw || !canonical) {
-      result[faceId] = 0;
-      continue;
-    }
+  for (;;) {
+    const edgeScore = rawEdgeAgreementScore(scannedFaces, indices);
+    const score = orientedLayoutMatchScore(scannedFaces, canonical, indices);
+    const cost = indices.reduce((sum, index) => sum + faceOrientationIndexCost(index), 0);
+    const better =
+      edgeScore > bestEdge ||
+      (edgeScore === bestEdge &&
+        (score > bestScore || (score === bestScore && cost < bestCost)));
 
-    let bestIndex = 0;
-    let bestScore = -1;
-    let bestCost = Number.POSITIVE_INFINITY;
-    for (let index = 0; index < 4; index++) {
-      const oriented = faceOrientationAtIndex(raw, index);
-      let score = 0;
-      for (let i = 0; i < 9; i++) {
-        if (oriented[i] === canonical[i]) score++;
-      }
-      const cost = faceOrientationIndexCost(index);
-      if (score > bestScore || (score === bestScore && cost < bestCost)) {
-        bestScore = score;
-        bestCost = cost;
-        bestIndex = index;
+    if (better) {
+      bestEdge = edgeScore;
+      bestScore = score;
+      bestCost = cost;
+      for (let i = 0; i < FACELET_ORDER.length; i++) {
+        best[FACELET_ORDER[i]!] = indices[i]!;
       }
     }
-    result[faceId] = bestIndex;
+
+    let digit = 0;
+    while (digit < FACELET_ORDER.length) {
+      indices[digit]! += 1;
+      if (indices[digit]! < 4) break;
+      indices[digit] = 0;
+      digit += 1;
+    }
+    if (digit >= FACELET_ORDER.length) break;
   }
 
-  return result;
+  return best;
 }
 
 /** Map solver facelet stickers back to the scanned per-face grid layout. */

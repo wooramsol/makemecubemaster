@@ -37,6 +37,6 @@ describe('resolveFaceletForSolve', () => {
     const captures = [...scanned.values()];
 
     expect(isSolvableFacelet(buildFaceletFromMap(scanned))).toBe(false);
-    expect(resolveFaceletForSolve(record, captures)).toBe(canonical);
+    expect(resolveFaceletForSolve(record, captures)?.facelet).toBe(canonical);
   });
 });

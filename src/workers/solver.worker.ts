@@ -75,13 +75,13 @@ self.onmessage = (event: MessageEvent<SolverMessage>) => {
       try {
         ensureInit();
 
-        const facelet = resolveFaceletForSolve(
+        const resolved = resolveFaceletForSolve(
           msg.scannedFaces,
           msg.captures,
           msg.rawScannedFaces,
           RESOLVE_BUDGET_MS,
         );
-        if (!facelet) {
+        if (!resolved) {
           self.postMessage({
             type: 'error',
             message: UNSOLVABLE_MESSAGE,
@@ -90,11 +90,16 @@ self.onmessage = (event: MessageEvent<SolverMessage>) => {
           return;
         }
 
-        self.postMessage({ type: 'resolved', facelet, id: msg.id } satisfies SolverResponse);
+        self.postMessage({
+          type: 'resolved',
+          facelet: resolved.facelet,
+          orientationIndices: resolved.rotationIndices,
+          id: msg.id,
+        } satisfies SolverResponse);
 
-        const algorithm = await solveFaceletInChildWorker(facelet, SOLVE_PROBE_TIMEOUT_MS);
+        const algorithm = await solveFaceletInChildWorker(resolved.facelet, SOLVE_PROBE_TIMEOUT_MS);
         const moves = parseMoves(algorithm);
-        self.postMessage({ type: 'solution', moves, facelet, id: msg.id } satisfies SolverResponse);
+        self.postMessage({ type: 'solution', moves, facelet: resolved.facelet, id: msg.id } satisfies SolverResponse);
       } catch (error) {
         self.postMessage({
           type: 'error',

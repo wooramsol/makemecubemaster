@@ -87,6 +87,24 @@ function faceStickerMatch(a: StickerColor[], b: StickerColor[]): number {
   return matches;
 }
 
+/** How closely oriented raw scans match a candidate layout (higher is better). */
+export function orientedLayoutMatchScore(
+  rawFaces: Map<FaceId, StickerColor[]>,
+  candidate: Map<FaceId, StickerColor[]>,
+  rotationIndices: readonly number[],
+): number {
+  let score = 0;
+  for (let i = 0; i < FACE_ORDER.length; i++) {
+    const faceId = FACE_ORDER[i]!;
+    const raw = rawFaces.get(faceId);
+    const candidateFace = candidate.get(faceId);
+    if (!raw || !candidateFace) continue;
+    const oriented = faceOrientationAtIndex(raw, rotationIndices[i]!);
+    score += faceStickerMatch(oriented, candidateFace);
+  }
+  return score;
+}
+
 /** How closely a candidate layout matches the raw scan (higher is better). */
 export function scanLayoutMatchScore(
   rawFaces: Map<FaceId, StickerColor[]>,
@@ -131,6 +149,19 @@ function orientationIndexCost(indices: number[]): number {
   return indices.reduce((sum, index) => sum + faceOrientationIndexCost(index), 0);
 }
 
+export interface SolvableFaceletResult {
+  facelet: string;
+  rotationIndices: Record<FaceId, number>;
+}
+
+function indicesToRecord(indices: readonly number[]): Record<FaceId, number> {
+  const record = {} as Record<FaceId, number>;
+  for (let i = 0; i < FACE_ORDER.length; i++) {
+    record[FACE_ORDER[i]!] = indices[i]!;
+  }
+  return record;
+}
+
 /**
  * Each scanned face may be rotated. Scan order does not matter —
  * this tries orientations until a physically valid layout is found.
@@ -140,7 +171,7 @@ export function findSolvableFacelet(
   faces: Map<FaceId, StickerColor[]>,
   isSolvableFacelet: (facelet: string) => boolean,
   options: FindSolvableOptions = {},
-): string | null {
+): SolvableFaceletResult | null {
   const deadline =
     options.deadlineMs !== undefined ? Date.now() + options.deadlineMs : undefined;
   const scoreFaces = options.rawFaces ?? faces;
@@ -155,6 +186,7 @@ export function findSolvableFacelet(
 
   const indices = [0, 0, 0, 0, 0, 0];
   let bestFacelet: string | null = null;
+  let bestIndices = [...indices];
   let bestEdgeScore = -1;
   let bestScore = -1;
   let bestCost = Number.POSITIVE_INFINITY;
@@ -176,7 +208,7 @@ export function findSolvableFacelet(
       isFaceletStructurallyValid(facelet) &&
       isSolvableFacelet(facelet)
     ) {
-      const score = scanLayoutMatchScore(scoreFaces, trial);
+      const score = orientedLayoutMatchScore(scoreFaces, trial, indices);
       const cost = orientationIndexCost(indices);
       const better =
         edgeScore > bestEdgeScore ||
@@ -184,6 +216,7 @@ export function findSolvableFacelet(
           (score > bestScore || (score === bestScore && cost < bestCost)));
       if (better) {
         bestFacelet = facelet;
+        bestIndices = [...indices];
         bestEdgeScore = edgeScore;
         bestScore = score;
         bestCost = cost;
@@ -200,7 +233,8 @@ export function findSolvableFacelet(
     if (digit >= FACE_ORDER.length) break;
   }
 
-  return bestFacelet;
+  if (!bestFacelet) return null;
+  return { facelet: bestFacelet, rotationIndices: indicesToRecord(bestIndices) };
 }
 
 function permutations(items: FaceId[]): FaceId[][] {
@@ -242,7 +276,7 @@ export function findSolvableCubeFromCaptures(
   captures: StickerColor[][],
   isSolvableFacelet: (facelet: string) => boolean,
   deadlineMs = 3000,
-): string | null {
+): SolvableFaceletResult | null {
   if (captures.length !== 6 || captures.some((c) => c.length !== 9)) {
     return null;
   }
@@ -253,6 +287,7 @@ export function findSolvableCubeFromCaptures(
     .slice(0, 24);
 
   let bestFacelet: string | null = null;
+  let bestIndices: Record<FaceId, number> = { U: 0, R: 0, F: 0, D: 0, L: 0, B: 0 };
   let bestScore = -1;
 
   for (const faceOrder of faceOrders) {
@@ -266,19 +301,21 @@ export function findSolvableCubeFromCaptures(
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
 
-    const facelet = findSolvableFacelet(trial, isSolvableFacelet, {
+    const resolved = findSolvableFacelet(trial, isSolvableFacelet, {
       deadlineMs: remaining,
       rawFaces: trial,
     });
 
-    if (!facelet) continue;
+    if (!resolved) continue;
 
-    const score = scanLayoutMatchScoreLoose(trial, faceletToFaceMap(facelet));
+    const score = scanLayoutMatchScoreLoose(trial, faceletToFaceMap(resolved.facelet));
     if (score > bestScore) {
-      bestFacelet = facelet;
+      bestFacelet = resolved.facelet;
+      bestIndices = resolved.rotationIndices;
       bestScore = score;
     }
   }
 
-  return bestFacelet;
+  if (!bestFacelet) return null;
+  return { facelet: bestFacelet, rotationIndices: bestIndices };
 }

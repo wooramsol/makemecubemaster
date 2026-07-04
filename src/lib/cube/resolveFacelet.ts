@@ -10,6 +10,11 @@ import type { FaceId, StickerColor } from '../../types';
 
 const RESOLVE_BUDGET_MS = 12_000;
 
+export interface ResolvedFacelet {
+  facelet: string;
+  rotationIndices: Record<FaceId, number>;
+}
+
 export function isSolvableFacelet(facelet: string): boolean {
   if (!isFaceletColorBalanced(facelet) || !isFaceletStructurallyValid(facelet)) {
     return false;
@@ -43,7 +48,7 @@ export function resolveFaceletForSolve(
   captures: StickerColor[][],
   rawFaces?: Record<FaceId, StickerColor[]> | Map<FaceId, StickerColor[]>,
   budgetMs = RESOLVE_BUDGET_MS,
-): string | null {
+): ResolvedFacelet | null {
   const deadline = Date.now() + budgetMs;
   const faces = facesFromRecord(scannedFaces);
   const raw = rawFaces ? facesFromRecord(rawFaces) : faces;
@@ -54,9 +59,10 @@ export function resolveFaceletForSolve(
   });
   if (resolved) return resolved;
 
-  return findSolvableCubeFromCaptures(
+  const fallback = findSolvableCubeFromCaptures(
     captures,
     isSolvableFacelet,
     Math.min(3_000, remainingMs(deadline)),
   );
+  return fallback;
 }
