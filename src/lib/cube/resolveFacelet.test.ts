@@ -1,6 +1,6 @@
 import Cube from 'cubejs';
 import { describe, expect, it } from 'vitest';
-import { mirrorFaceHorizontally, rotateFaceClockwise } from './faceOrientation';
+import { rotateFaceClockwise } from './faceOrientation';
 import { resolveFaceletForSolve, isSolvableFacelet } from './resolveFacelet';
 import { buildFaceletFromMap, faceletToFaceMap } from './state';
 import type { FaceId, StickerColor } from '../../types';
@@ -38,18 +38,5 @@ describe('resolveFaceletForSolve', () => {
 
     expect(isSolvableFacelet(buildFaceletFromMap(scanned))).toBe(false);
     expect(resolveFaceletForSolve(record, captures)).toBe(canonical);
-  });
-
-  it('prefers rotation-only alignment before mirror variants', () => {
-    const canonical = Cube.random().asString();
-    const canonicalMap = faceletToFaceMap(canonical);
-    const scanned = new Map(canonicalMap);
-    scanned.set('F', mirrorFaceHorizontally([...canonicalMap.get('F')!]));
-    const record = Object.fromEntries(scanned) as Record<FaceId, StickerColor[]>;
-    const captures = [...scanned.values()];
-
-    const resolved = resolveFaceletForSolve(record, captures);
-    expect(resolved).toBeTruthy();
-    expect(resolved).not.toBe(buildFaceletFromMap(scanned));
   });
 });

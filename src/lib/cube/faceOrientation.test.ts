@@ -56,9 +56,7 @@ describe('findSolvableFacelet orientation correction', () => {
     const rawFacelet = buildFaceletFromMap(scanned);
     expect(isSolvableFacelet(rawFacelet)).toBe(false);
 
-    const oriented = findSolvableFacelet(scanned, isSolvableFacelet, {
-      maxOrientations: 8,
-    });
+    const oriented = findSolvableFacelet(scanned, isSolvableFacelet);
     expect(oriented).toBe(canonical);
   });
 
@@ -66,9 +64,7 @@ describe('findSolvableFacelet orientation correction', () => {
     const canonical = Cube.random().asString();
     const faces = faceletToFaceMap(canonical);
 
-    const oriented = findSolvableFacelet(faces, isSolvableFacelet, {
-      maxOrientations: 8,
-    });
+    const oriented = findSolvableFacelet(faces, isSolvableFacelet);
     expect(oriented).toBe(canonical);
   });
 
@@ -76,9 +72,7 @@ describe('findSolvableFacelet orientation correction', () => {
     const canonical = Cube.random().asString();
     const faces = faceletToFaceMap(canonical);
 
-    const oriented = findSolvableFacelet(faces, isSolvableFacelet, {
-      maxOrientations: 8,
-    });
+    const oriented = findSolvableFacelet(faces, isSolvableFacelet);
 
     expect(oriented).toBe(canonical);
     expect(scanLayoutMatchScore(faces, faceletToFaceMap(oriented!))).toBe(54);

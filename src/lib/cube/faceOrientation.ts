@@ -17,8 +17,6 @@ const FACE_CENTER: Record<FaceId, StickerColor> = {
 export interface FindSolvableOptions {
   /** Stop searching after this timestamp (Date.now() + ms). */
   deadlineMs?: number;
-  /** 4 = rotations only; 8 = rotations + mirror. */
-  maxOrientations?: 4 | 8;
   /**
    * @deprecated Use default scan-match scoring instead.
    * When true, skips the raw capture if another orientation is also solvable.
@@ -37,19 +35,7 @@ export function rotateFaceClockwise(colors: StickerColor[]): StickerColor[] {
   return rotated;
 }
 
-/** Mirror a 3×3 face left-right (for solver orientation search). */
-export function mirrorFaceHorizontally(colors: StickerColor[]): StickerColor[] {
-  if (colors.length !== 9) return colors;
-
-  const mirrored: StickerColor[] = [];
-  for (let row = 0; row < 3; row++) {
-    for (let col = 2; col >= 0; col--) {
-      mirrored.push(colors[row * 3 + col]!);
-    }
-  }
-  return mirrored;
-}
-
+/** Four 90° clockwise rotations of a face (physical orientations only). */
 export function allFaceRotations(colors: StickerColor[]): StickerColor[][] {
   const rotations = [colors];
   let current = colors;
@@ -60,44 +46,27 @@ export function allFaceRotations(colors: StickerColor[]): StickerColor[][] {
   return rotations;
 }
 
-/** Four rotations plus horizontal mirror × four rotations (up to 8 orientations). */
-export function allFaceOrientations(colors: StickerColor[]): StickerColor[][] {
-  const orientations: StickerColor[][] = [];
-  const seen = new Set<string>();
-
-  for (const base of [colors, mirrorFaceHorizontally(colors)]) {
-    for (const rotated of allFaceRotations(base)) {
-      const key = rotated.join('');
-      if (seen.has(key)) continue;
-      seen.add(key);
-      orientations.push(rotated);
-    }
-  }
-
-  return orientations;
-}
-
-/** Fixed slot: 0–3 = rotate k× CW; 4–7 = mirror then rotate k× CW (always 8 entries). */
+/** Fixed slot: 0–3 = rotate k× clockwise (physical scan orientations only). */
 export function faceOrientationAtIndex(colors: StickerColor[], index: number): StickerColor[] {
   if (colors.length !== 9) return colors;
 
-  let face = index >= 4 ? mirrorFaceHorizontally(colors) : [...colors];
+  let face = [...colors];
   for (let turn = 0; turn < index % 4; turn++) {
     face = rotateFaceClockwise(face);
   }
   return face;
 }
 
-/** Inverse of faceOrientationAtIndex in the D4 layout used by the solver. */
+/** Inverse of faceOrientationAtIndex for rotation indices 0–3. */
 export function inverseFaceOrientationIndex(forwardIndex: number): number {
-  if (forwardIndex === 0 || forwardIndex === 2 || forwardIndex >= 4) return forwardIndex;
-  return 4 - forwardIndex;
+  const index = forwardIndex % 4;
+  if (index === 0 || index === 2) return index;
+  return 4 - index;
 }
 
-function orientationsFor(colors: StickerColor[], maxOrientations: 4 | 8): StickerColor[][] {
-  const count = maxOrientations;
+function orientationsFor(colors: StickerColor[]): StickerColor[][] {
   const orientations: StickerColor[][] = [];
-  for (let index = 0; index < count; index++) {
+  for (let index = 0; index < 4; index++) {
     orientations.push(faceOrientationAtIndex(colors, index));
   }
   return orientations;
@@ -142,7 +111,7 @@ export function scanLayoutMatchScoreLoose(
     if (!raw || !candidateFace) continue;
 
     let best = 0;
-    for (const oriented of allFaceOrientations(raw)) {
+    for (const oriented of orientationsFor(raw)) {
       best = Math.max(best, faceStickerMatch(oriented, candidateFace));
     }
     score += best;
@@ -150,10 +119,9 @@ export function scanLayoutMatchScoreLoose(
   return score;
 }
 
-/** Lower is closer to the raw scan grid (0 = unchanged; 4–7 = mirrored). */
+/** Lower is closer to the raw scan grid (0 = unchanged). */
 export function faceOrientationIndexCost(index: number): number {
-  if (index === 0) return 0;
-  return index >= 4 ? index + 12 : index;
+  return index % 4;
 }
 
 function orientationIndexCost(indices: number[]): number {
@@ -161,7 +129,7 @@ function orientationIndexCost(indices: number[]): number {
 }
 
 /**
- * Each scanned face may be rotated or mirrored. Scan order does not matter —
+ * Each scanned face may be rotated. Scan order does not matter —
  * this tries orientations until a physically valid layout is found.
  * Picks the solvable layout that best matches what the user actually scanned.
  */
@@ -170,7 +138,6 @@ export function findSolvableFacelet(
   isSolvableFacelet: (facelet: string) => boolean,
   options: FindSolvableOptions = {},
 ): string | null {
-  const maxOrientations = options.maxOrientations ?? 8;
   const deadline =
     options.deadlineMs !== undefined ? Date.now() + options.deadlineMs : undefined;
 
@@ -179,7 +146,7 @@ export function findSolvableFacelet(
     if (!colors || colors.length !== 9) {
       throw new Error(`Missing face data for ${faceId}`);
     }
-    return orientationsFor(colors, maxOrientations);
+    return orientationsFor(colors);
   });
 
   const indices = [0, 0, 0, 0, 0, 0];
@@ -286,15 +253,9 @@ export function findSolvableCubeFromCaptures(
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
 
-    const facelet =
-      findSolvableFacelet(trial, isSolvableFacelet, {
-        deadlineMs: remaining,
-        maxOrientations: 8,
-      }) ??
-      findSolvableFacelet(trial, isSolvableFacelet, {
-        deadlineMs: deadline - Date.now(),
-        maxOrientations: 4,
-      });
+    const facelet = findSolvableFacelet(trial, isSolvableFacelet, {
+      deadlineMs: remaining,
+    });
 
     if (!facelet) continue;
 

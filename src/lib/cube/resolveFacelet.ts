@@ -36,7 +36,7 @@ function remainingMs(deadline: number): number {
 
 /**
  * Align per-face scan grids to a solvable Singmaster facelet.
- * Tries rotations/mirrors per face, then capture reassignment as a fallback.
+ * Tries per-face rotations only, then capture reassignment as a fallback.
  */
 export function resolveFaceletForSolve(
   scannedFaces: Record<FaceId, StickerColor[]> | Map<FaceId, StickerColor[]>,
@@ -46,15 +46,7 @@ export function resolveFaceletForSolve(
   const deadline = Date.now() + budgetMs;
   const faces = facesFromRecord(scannedFaces);
 
-  // Prefer plain rotations (no mirror) — matches how the scan palette stores faces.
-  let resolved = findSolvableFacelet(faces, isSolvableFacelet, {
-    maxOrientations: 4,
-    deadlineMs: remainingMs(deadline),
-  });
-  if (resolved) return resolved;
-
-  resolved = findSolvableFacelet(faces, isSolvableFacelet, {
-    maxOrientations: 8,
+  const resolved = findSolvableFacelet(faces, isSolvableFacelet, {
     deadlineMs: remainingMs(deadline),
   });
   if (resolved) return resolved;

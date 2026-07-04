@@ -1,7 +1,7 @@
 import Cube from 'cubejs';
 import { describe, expect, it } from 'vitest';
 import type { FaceId, StickerColor } from '../../types';
-import { mirrorFaceHorizontally, rotateFaceClockwise } from './faceOrientation';
+import { rotateFaceClockwise } from './faceOrientation';
 import {
   faceletInScanLayout,
   inferScanOrientationIndices,
@@ -29,7 +29,7 @@ function rotateScannedFaces(
 describe('scanDisplayLayout', () => {
   it('inverseOrientationIndex undoes orientFaceByIndex', () => {
     const raw = ['W', 'Y', 'R', 'O', 'G', 'B', 'W', 'Y', 'R'] as StickerColor[];
-    for (let fwd = 0; fwd < 8; fwd++) {
+    for (let fwd = 0; fwd < 4; fwd++) {
       const inv = inverseOrientationIndex(fwd);
       const oriented = orientFaceByIndex(raw, fwd);
       const back = orientFaceByIndex(oriented, inv);
@@ -58,7 +58,7 @@ describe('scanDisplayLayout', () => {
     }
   });
 
-  it('prefers rotation over mirror when orientation inference ties', () => {
+  it('prefers identity rotation when orientation inference ties', () => {
     const canonical = Cube.random().asString();
     const canonicalMap = faceletToFaceMap(canonical);
     const scanned = new Map(canonicalMap);
@@ -66,28 +66,6 @@ describe('scanDisplayLayout', () => {
 
     const indices = inferScanOrientationIndices(scanned, canonical);
     expect(indices.U).toBe(0);
-  });
-
-  it('faceletInScanLayout undoes a mirrored scan orientation index', () => {
-    const canonical = Cube.random().asString();
-    const canonicalMap = faceletToFaceMap(canonical);
-    const mirroredF = mirrorFaceHorizontally([...canonicalMap.get('F')!]);
-
-    expect(orientFaceByIndex(mirroredF, 4)).toEqual(canonicalMap.get('F'));
-
-    const displayFacelet = faceletInScanLayout(canonical, { F: 4 });
-    expect(faceletToFaceMap(displayFacelet).get('F')).toEqual(mirroredF);
-  });
-
-  it('faceletInScanLayout recovers mirrored scan grids via inference', () => {
-    const canonical = Cube.random().asString();
-    const canonicalMap = faceletToFaceMap(canonical);
-    const scanned = new Map(canonicalMap);
-    scanned.set('F', mirrorFaceHorizontally([...canonicalMap.get('F')!]));
-
-    const indices = inferScanOrientationIndices(scanned, canonical);
-    const displayFacelet = faceletInScanLayout(canonical, indices);
-    expect(faceletToFaceMap(displayFacelet).get('F')).toEqual(scanned.get('F'));
   });
 
   it('round-trips after applying a move on the solver facelet', () => {

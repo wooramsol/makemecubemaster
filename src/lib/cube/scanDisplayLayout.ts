@@ -2,7 +2,7 @@ import type { FaceId, StickerColor } from '../../types';
 import { faceOrientationAtIndex, faceOrientationIndexCost, inverseFaceOrientationIndex } from './faceOrientation';
 import { buildFaceletFromMap, faceletToFaceMap, FACELET_ORDER } from './state';
 
-/** Apply one of up to eight scan-orientation variants (rotations + mirror). */
+/** Apply one of four scan-orientation variants (90° rotations only). */
 export function orientFaceByIndex(colors: StickerColor[], index: number): StickerColor[] {
   return faceOrientationAtIndex(colors, index);
 }
@@ -13,7 +13,7 @@ export function inverseOrientationIndex(forwardIndex: number): number {
 }
 
 /**
- * For each face, which orientation index maps the scanned grid to the solver facelet.
+ * For each face, which rotation index maps the scanned grid to the solver facelet.
  * Uses the same face data that was sent to the solver worker.
  */
 export function inferScanOrientationIndices(
@@ -34,7 +34,7 @@ export function inferScanOrientationIndices(
     let bestIndex = 0;
     let bestScore = -1;
     let bestCost = Number.POSITIVE_INFINITY;
-    for (let index = 0; index < 8; index++) {
+    for (let index = 0; index < 4; index++) {
       const oriented = faceOrientationAtIndex(raw, index);
       let score = 0;
       for (let i = 0; i < 9; i++) {
