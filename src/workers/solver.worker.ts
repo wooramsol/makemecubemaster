@@ -1,5 +1,6 @@
 import Cube from 'cubejs';
 import { resolveFaceletForSolve } from '../lib/cube/resolveFacelet';
+import { KOCIEMBA_SOLVE_MAX_DEPTH } from '../lib/cube/solverConfig';
 import { parseMoves } from '../lib/cube/moves';
 import type { SolverMessage, SolverResponse } from '../lib/cube/solverClient';
 
@@ -19,7 +20,7 @@ function ensureInit(): void {
 function warmupSolver(): void {
   ensureInit();
   const cube = Cube.fromString(SOLVED_FACELET);
-  cube.solve();
+  cube.solve(KOCIEMBA_SOLVE_MAX_DEPTH);
 }
 
 function solveFaceletInChildWorker(facelet: string, timeoutMs: number): Promise<string> {
