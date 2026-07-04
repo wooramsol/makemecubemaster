@@ -114,18 +114,16 @@ export default function App() {
   const overlayWidth = cameraBox.width || viewportSize.width;
   const overlayHeight = cameraBox.height || viewportSize.height;
 
-  const solvingDisplayFacelet = state.solvingDisplayFacelet;
-
   const solvingFaceColors = useMemo<Partial<Record<FaceId, StickerColor[]>>>(() => {
-    if (!solvingDisplayFacelet) return {};
+    if (!state.solvingFacelet) return {};
     try {
-      return Object.fromEntries(faceletToFaceMap(solvingDisplayFacelet)) as Partial<
+      return Object.fromEntries(faceletToFaceMap(state.solvingFacelet)) as Partial<
         Record<FaceId, StickerColor[]>
       >;
     } catch {
       return {};
     }
-  }, [solvingDisplayFacelet]);
+  }, [state.solvingFacelet]);
 
   const canRescanFromPalette = Object.keys(state.scannedFaceColors).length > 0;
 
@@ -217,7 +215,7 @@ export default function App() {
               <SolvingMoveHint
                 visible
                 move={currentMove}
-                facelet={solvingDisplayFacelet}
+                facelet={state.solvingFacelet}
                 moves={state.solution?.moves ?? []}
                 currentIndex={state.solution?.currentIndex ?? 0}
                 wrongMove={state.solvingFeedback.wrongMove}

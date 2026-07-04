@@ -23,8 +23,8 @@ function faceletBeforeMoves(facelet: string, completed: Move[]): string {
 }
 
 /**
- * Solid 3D cube guide for the solving phase. Face stickers use the same
- * per-face grid layout as the scan palette (raw capture orientation).
+ * Solid 3D cube guide for the solving phase. Uses the solver facelet so
+ * cubie stickers stay globally consistent (scan-layout facelets break edges).
  */
 export function SolvingCubeGuide({
   facelet,
