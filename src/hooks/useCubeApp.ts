@@ -70,6 +70,10 @@ function scannedFacesForDisplay(
   return scannedFacesFromMap(facesForDisplay(faces));
 }
 
+function scannedRecordFromFacelet(facelet: string): Partial<Record<FaceId, ReadColor[]>> {
+  return scannedFacesFromMap(faceletToFaceMap(facelet));
+}
+
 export interface CubeAppState {
   phase: AppPhase;
   error: string | null;
@@ -454,6 +458,13 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         const msg = event.data;
         if (msg.type === 'ready') {
           setState((s) => ({ ...s, solverReady: true }));
+        } else if (msg.type === 'resolved') {
+          if (msg.id !== requestId.current) return;
+          faceletRef.current = msg.facelet;
+          setState((s) => ({
+            ...s,
+            scannedFaceColors: scannedRecordFromFacelet(msg.facelet),
+          }));
         } else if (msg.type === 'solution') {
           if (msg.id !== requestId.current) return;
           clearSolveTimeout();
@@ -469,7 +480,6 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
             solvingFeedback: initialSolvingFeedback,
             solvingFacelet: msg.facelet,
             solutionSessionKey: `${msg.facelet}:${msg.moves.join(' ')}`,
-            scannedFaceColors: scannedFacesFromMap(faceletToFaceMap(msg.facelet)),
             currentPose: lastPoseRef.current ?? s.currentPose,
           }));
           if (msg.moves.length > 0) {
@@ -760,11 +770,19 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
             const facelet = buildFaceletFromMap(solveMap);
             const pose = lastPoseRef.current;
             const solveCaptures = FACELET_ORDER.map((faceId) => [...solveMap.get(faceId)!]);
+            const solveDisplay = scannedFacesForDisplay(
+              new Map(
+                [...solveMap.entries()].map(([faceId, colors]) => [
+                  faceId,
+                  [...colors] as ReadColor[],
+                ]),
+              ),
+            );
             setState((s) => ({
               ...s,
               phase: 'computing',
               knownFaces: snapshot.knownFaces,
-              scannedFaceColors: scannedRecord,
+              scannedFaceColors: solveDisplay,
               liveScanProgress: 1,
               currentPose: pose,
             }));

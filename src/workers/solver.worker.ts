@@ -1,13 +1,6 @@
 import Cube from 'cubejs';
-import {
-  findSolvableCubeFromCaptures,
-  findSolvableFacelet,
-} from '../lib/cube/faceOrientation';
-import { isFaceletStructurallyValid } from '../lib/cube/faceletStructure';
-import { isFaceletColorBalanced } from '../lib/cube/faceletValidate';
-import { isCubePhysicallySolvable } from '../lib/cube/solvability';
+import { resolveFaceletForSolve } from '../lib/cube/resolveFacelet';
 import { parseMoves } from '../lib/cube/moves';
-import type { FaceId, StickerColor } from '../types';
 import type { SolverMessage, SolverResponse } from '../lib/cube/solverClient';
 
 const SOLVED_FACELET = 'UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB';
@@ -27,56 +20,6 @@ function warmupSolver(): void {
   ensureInit();
   const cube = Cube.fromString(SOLVED_FACELET);
   cube.solve();
-}
-
-function isSolvableFacelet(facelet: string): boolean {
-  if (!isFaceletColorBalanced(facelet) || !isFaceletStructurallyValid(facelet)) {
-    return false;
-  }
-
-  try {
-    const cube = Cube.fromString(facelet);
-    return isCubePhysicallySolvable(cube as never);
-  } catch {
-    return false;
-  }
-}
-
-function facesFromRecord(record: Record<FaceId, StickerColor[]>): Map<FaceId, StickerColor[]> {
-  return new Map(Object.entries(record) as [FaceId, StickerColor[]][]);
-}
-
-function remainingMs(deadline: number): number {
-  return Math.max(0, deadline - Date.now());
-}
-
-function resolveFacelet(
-  _facelet: string,
-  scannedFaces: Record<FaceId, StickerColor[]>,
-  captures: StickerColor[][],
-  budgetMs = RESOLVE_BUDGET_MS,
-): string | null {
-  const deadline = Date.now() + budgetMs;
-  const faces = facesFromRecord(scannedFaces);
-
-  // Search per-face rotations/mirrors; pick the solvable layout closest to the scan.
-  let resolved = findSolvableFacelet(faces, isSolvableFacelet, {
-    maxOrientations: 8,
-    deadlineMs: remainingMs(deadline),
-  });
-  if (resolved) return resolved;
-
-  resolved = findSolvableFacelet(faces, isSolvableFacelet, {
-    maxOrientations: 4,
-    deadlineMs: remainingMs(deadline),
-  });
-  if (resolved) return resolved;
-
-  return findSolvableCubeFromCaptures(
-    captures,
-    isSolvableFacelet,
-    Math.min(3_000, remainingMs(deadline)),
-  );
 }
 
 function solveFaceletInChildWorker(facelet: string, timeoutMs: number): Promise<string> {
@@ -132,7 +75,11 @@ self.onmessage = (event: MessageEvent<SolverMessage>) => {
       try {
         ensureInit();
 
-        const facelet = resolveFacelet(msg.facelet, msg.scannedFaces, msg.captures);
+        const facelet = resolveFaceletForSolve(
+          msg.scannedFaces,
+          msg.captures,
+          RESOLVE_BUDGET_MS,
+        );
         if (!facelet) {
           self.postMessage({
             type: 'error',
@@ -141,6 +88,8 @@ self.onmessage = (event: MessageEvent<SolverMessage>) => {
           } satisfies SolverResponse);
           return;
         }
+
+        self.postMessage({ type: 'resolved', facelet, id: msg.id } satisfies SolverResponse);
 
         const algorithm = await solveFaceletInChildWorker(facelet, SOLVE_PROBE_TIMEOUT_MS);
         const moves = parseMoves(algorithm);

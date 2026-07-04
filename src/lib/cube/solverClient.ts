@@ -13,6 +13,7 @@ export type SolverMessage =
 
 export type SolverResponse =
   | { type: 'ready' }
+  | { type: 'resolved'; facelet: string; id: number }
   | { type: 'solution'; moves: Move[]; facelet: string; id: number }
   | { type: 'facelet'; facelet: string; id: number }
   | { type: 'error'; message: string; id?: number };

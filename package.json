@@ -1,7 +1,7 @@
 {
   "name": "makemecubemaster",
   "private": true,
-  "version": "1.21.56",
+  "version": "1.21.57",
   "type": "module",
   "scripts": {
     "dev": "vite",
