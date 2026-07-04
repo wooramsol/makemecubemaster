@@ -192,12 +192,8 @@ export default function App() {
             <DetectionOverlay
               feedback={state.detectionFeedback}
               visible={state.phase === 'liveScan'}
-              scannedFaces={state.scannedFaceColors}
-              lastCapturedFace={state.lastCapturedFace}
-              currentVisibleFace={state.currentVisibleFace}
               knownFaceCount={state.knownFaces.length}
               liveScanProgress={state.liveScanProgress}
-              rescanTargetFace={state.rescanTargetFace}
               frameWidth={dimensions.width}
               frameHeight={dimensions.height}
               viewportWidth={viewportSize.width}
