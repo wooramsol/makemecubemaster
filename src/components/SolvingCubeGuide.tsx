@@ -112,6 +112,7 @@ export function SolvingCubeGuide({
           renderer.setMoveArrow(move, wrong);
           await renderer.animateMove(move);
         }
+        renderer.setFacelet(facelet);
         if (currentMove) {
           renderer.setMoveArrow(currentMove, wrong);
           await renderer.animateOrientForMove(currentMove);
@@ -129,7 +130,7 @@ export function SolvingCubeGuide({
     }
 
     queueRef.current = queueRef.current.then(() => showMoveGuide(currentMove));
-  }, [facelet, moves, currentIndex, wrongMove]);
+  }, [facelet, moves, currentIndex]);
 
   useEffect(() => {
     const renderer = rendererRef.current;

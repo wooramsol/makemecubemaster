@@ -264,8 +264,14 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
   }, [state.phase, state.solution, state.colorLearnIndex]);
 
   const applyCompletedMove = useCallback((move: Move) => {
+    const solution = solutionRef.current;
+    if (!solution || solution.currentIndex >= solution.moves.length) return;
+    const expected = solution.moves[solution.currentIndex];
+    if (move !== expected) return;
+
     const prevFacelet = faceletRef.current;
     const nextFacelet = applyMoveToFacelet(prevFacelet, move);
+    const nextIndex = solution.currentIndex + 1;
     const id = ++requestId.current;
 
     solverWorker.current?.postMessage({
@@ -276,17 +282,16 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     });
 
     faceletRef.current = nextFacelet;
+    solutionRef.current = { ...solution, currentIndex: nextIndex };
 
-    const solution = solutionRef.current;
-    const nextIndex = solution ? solution.currentIndex + 1 : 0;
-    if (solution && nextIndex >= solution.moves.length) {
+    if (nextIndex >= solution.moves.length) {
       frameProcessor.current?.setSolvingScanMode(false);
     }
 
     setState((prev) => {
       if (!prev.solution) return prev;
-      const expected = prev.solution.moves[prev.solution.currentIndex];
-      if (move !== expected) return prev;
+      const stateExpected = prev.solution.moves[prev.solution.currentIndex];
+      if (move !== stateExpected) return prev;
 
       if (nextIndex >= prev.solution.moves.length) {
         return {
@@ -453,6 +458,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
           if (msg.id !== requestId.current) return;
           clearSolveTimeout();
           faceletRef.current = msg.facelet;
+          solutionRef.current = { moves: msg.moves, currentIndex: 0 };
           solvingStartMs.current = Date.now();
           stepReadyMs.current = Date.now();
           setState((s) => ({
@@ -1086,7 +1092,8 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
 
     if (solution) {
       applyCompletedMove(expected);
-      const nextMove = solution.moves[solution.currentIndex + 1] ?? null;
+      const nextMove =
+        solutionRef.current?.moves[solutionRef.current.currentIndex] ?? null;
       syncExpectedMove(nextMove);
       trackingLostFrames.current = 0;
       resetMoveColorTracker(moveColorTrackerRef.current);
@@ -1132,8 +1139,9 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     if (!solution || solution.currentIndex >= solution.moves.length) return;
     const expected = solution.moves[solution.currentIndex];
     if (!expected) return;
-    const nextMove = solution.moves[solution.currentIndex + 1] ?? null;
     applyCompletedMove(expected);
+    const nextMove =
+      solutionRef.current?.moves[solutionRef.current.currentIndex] ?? null;
     const pose = lastPoseRef.current;
     if (pose) frameProcessor.current?.syncPose(pose);
     syncExpectedMove(nextMove);
@@ -1168,6 +1176,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     });
 
     faceletRef.current = nextFacelet;
+    solutionRef.current = { ...solution, currentIndex: indexToUndo };
 
     setState((prev) => {
       if (!prev.solution) return prev;
