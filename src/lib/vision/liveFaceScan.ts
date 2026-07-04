@@ -1,5 +1,4 @@
 import { identifyFaceFromCenter, getFaceCenterColor } from '../cube/colors';
-import { getNextScanFace } from '../cube/scanNet';
 import type { FaceId, ReadColor, StickerColor } from '../../types';
 import { isKnownColor } from './readColorUtils';
 
@@ -198,12 +197,11 @@ function pickFaceIdForCapture(
     return candidate === rescanTarget ? rescanTarget : null;
   }
 
-  const nextFace = getNextScanFace(faces.keys());
-  if (candidate && nextFace && candidate !== nextFace) {
-    return null;
+  if (candidate && !faces.has(candidate)) {
+    return candidate;
   }
 
-  return candidate;
+  return null;
 }
 
 /** Already-scanned face held in view — periphery must match stored colors and center must agree. */
@@ -391,7 +389,6 @@ export class LiveFaceAccumulator {
     const centerFaceId = isKnownColor(center) ? identifyFaceFromCenter(center) : null;
     const storedMatch = findStoredMatch(colors, this.faces);
     const updateTarget = pickUpdateTarget(colors, this.faces, this.rescanTarget);
-    const nextExpected = this.rescanTarget ?? getNextScanFace(this.faces.keys());
 
     if (this.rescanTarget && storedMatch && storedMatch !== this.rescanTarget) {
       this.stableSinceMs = null;
@@ -406,12 +403,7 @@ export class LiveFaceAccumulator {
       };
     }
 
-    if (
-      !this.rescanTarget &&
-      storedMatch &&
-      nextExpected &&
-      storedMatch !== nextExpected
-    ) {
+    if (!this.rescanTarget && storedMatch) {
       this.stableSinceMs = null;
       this.stabilityAnchor = null;
       this.pendingReadings = [];
@@ -425,43 +417,9 @@ export class LiveFaceAccumulator {
     }
 
     if (
-      !this.rescanTarget &&
-      centerFaceId &&
-      !this.faces.has(centerFaceId) &&
-      nextExpected &&
-      centerFaceId !== nextExpected
+      this.rescanTarget &&
+      !centerMatchesScanTarget(colors, this.rescanTarget)
     ) {
-      this.stableSinceMs = null;
-      this.stabilityAnchor = null;
-      this.pendingReadings = [];
-      this.pendingMedianReadings = [];
-      return {
-        ...empty,
-        currentFace: centerFaceId,
-        needsNewFace: true,
-      };
-    }
-
-    if (
-      !this.rescanTarget &&
-      updateTarget &&
-      nextExpected &&
-      updateTarget !== nextExpected
-    ) {
-      this.stableSinceMs = null;
-      this.stabilityAnchor = null;
-      this.pendingReadings = [];
-      this.pendingMedianReadings = [];
-      return {
-        ...empty,
-        currentFace: updateTarget,
-        holdingScannedFace: true,
-        needsNewFace: true,
-      };
-    }
-
-    const scanTarget = this.rescanTarget ?? nextExpected;
-    if (scanTarget && !centerMatchesScanTarget(colors, scanTarget)) {
       this.stableSinceMs = null;
       this.stabilityAnchor = null;
       this.pendingReadings = [];
@@ -469,8 +427,9 @@ export class LiveFaceAccumulator {
       return {
         ...empty,
         currentFace: centerFaceId ?? storedMatch,
-        holdingScannedFace: Boolean(storedMatch && storedMatch !== scanTarget),
-        needsNewFace: Boolean(storedMatch && storedMatch !== scanTarget),
+        holdingScannedFace: Boolean(storedMatch && storedMatch !== this.rescanTarget),
+        needsNewFace: Boolean(storedMatch && storedMatch !== this.rescanTarget),
+        rescanTarget: this.rescanTarget,
       };
     }
 

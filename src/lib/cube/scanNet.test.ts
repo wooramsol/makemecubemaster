@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { CALIBRATION_ORDER } from './colors';
-import { getNextScanFace, getScanStepHint } from './scanNet';
+import { getMissingScanFaces, getNextScanFace, getScanStepHint } from './scanNet';
 
 describe('scanNet', () => {
-  it('uses W R Y O G B scan order', () => {
+  it('keeps palette display order W R Y O G B', () => {
     expect(CALIBRATION_ORDER).toEqual(['U', 'R', 'D', 'L', 'F', 'B']);
   });
 
-  it('returns the next face in W R Y O G B order', () => {
+  it('lists missing faces without enforcing scan sequence', () => {
+    expect(getMissingScanFaces([])).toEqual(['U', 'R', 'D', 'L', 'F', 'B']);
+    expect(getMissingScanFaces(['U', 'F'])).toEqual(['R', 'D', 'L', 'B']);
+    expect(getMissingScanFaces(['U', 'R', 'D', 'L', 'F', 'B'])).toEqual([]);
+  });
+
+  it('getNextScanFace returns the first missing face for palette hints', () => {
     expect(getNextScanFace([])).toBe('U');
-    expect(getNextScanFace(['U'])).toBe('R');
-    expect(getNextScanFace(['U', 'R', 'D'])).toBe('L');
+    expect(getNextScanFace(['U', 'F'])).toBe('R');
     expect(getNextScanFace(['U', 'R', 'D', 'L', 'F', 'B'])).toBeNull();
   });
 

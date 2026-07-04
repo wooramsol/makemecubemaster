@@ -27,7 +27,7 @@ function holdStable(
 }
 
 describe('hold to update scanned face', () => {
-  it('asks to rotate when an already-scanned face is held during guided scan', () => {
+  it('asks to rotate when an already-scanned face is held', () => {
     const acc = new LiveFaceAccumulator();
     seedFaces(acc, [['U', U_FACE]]);
 
@@ -64,37 +64,31 @@ describe('hold to update scanned face', () => {
     expect(acc.getFaces().has('R')).toBe(true);
   });
 
-  it('rejects out-of-order capture during guided scan', () => {
+  it('captures faces in any order by center colour', () => {
     const acc = new LiveFaceAccumulator();
     seedFaces(acc, [['U', U_FACE]]);
 
     const fView: ReadColor[] = ['G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G'];
-    const blocked = holdStable(acc, fView);
+    const fSnapshot = holdStable(acc, fView);
 
-    expect(blocked.newlyCaptured).toBeNull();
-    expect(acc.getFaces().has('F')).toBe(false);
+    expect(fSnapshot.newlyCaptured).toBe('F');
+    expect(acc.getFaces().has('F')).toBe(true);
 
     const rView: ReadColor[] = ['R', 'R', 'R', 'R', 'R', 'R', 'R', 'R', 'R'];
-    const snapshot = holdStable(acc, rView);
+    const rSnapshot = holdStable(acc, rView);
 
-    expect(snapshot.newlyCaptured).toBe('R');
+    expect(rSnapshot.newlyCaptured).toBe('R');
     expect(acc.getFaces().has('R')).toBe(true);
   });
 
-  it('waits for the next face center color before stabilizing capture', () => {
+  it('captures a face as soon as its center colour is clear', () => {
     const acc = new LiveFaceAccumulator();
     seedFaces(acc, [['U', U_FACE]]);
 
-    const transitional: ReadColor[] = ['Y', 'Y', 'Y', 'Y', 'G', 'Y', 'Y', 'Y', 'Y'];
-    const tooEarly = holdStable(acc, transitional);
+    const greenCenter: ReadColor[] = ['Y', 'Y', 'Y', 'Y', 'G', 'Y', 'Y', 'Y', 'Y'];
+    const snapshot = holdStable(acc, greenCenter);
 
-    expect(tooEarly.newlyCaptured).toBeNull();
-    expect(tooEarly.stableProgress).toBe(0);
-    expect(acc.getFaces().has('R')).toBe(false);
-
-    const rView: ReadColor[] = ['R', 'R', 'R', 'R', 'R', 'R', 'R', 'R', 'R'];
-    const snapshot = holdStable(acc, rView);
-
-    expect(snapshot.newlyCaptured).toBe('R');
+    expect(snapshot.newlyCaptured).toBe('F');
+    expect(acc.getFaces().has('F')).toBe(true);
   });
 });

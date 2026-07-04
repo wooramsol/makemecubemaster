@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { DetectionFeedback, FaceId, ReadColor } from '../types';
 import { FACE_COLOR_NAME } from '../lib/cube/colors';
-import { getNextScanFace, getScanStepHint } from '../lib/cube/scanNet';
+import { getMissingScanFaces } from '../lib/cube/scanNet';
 import { getGuideOverlayRect, getLiveScanPanelStyle } from '../lib/vision/guideOverlay';
 import { FaceColorGrid } from './FaceColorGrid';
 
@@ -23,35 +23,46 @@ interface DetectionOverlayProps {
 function statusLabel(
   feedback: DetectionFeedback,
   lastCapturedFace: FaceId | null,
-  targetFace: FaceId | null,
+  activeFace: FaceId | null,
+  missingCount: number,
 ): string {
   if (feedback.status === 'stabilizing' || feedback.status === 'weak-read') {
     return `Scanning... ${feedback.stableProgress.toFixed(1)}/${feedback.stableTarget}s`;
   }
   if (feedback.status === 'searching') {
-    return targetFace
-      ? `Align ${FACE_COLOR_NAME[targetFace]} in frame`
-      : 'Align face in frame';
+    return activeFace
+      ? `Align ${FACE_COLOR_NAME[activeFace]} center in frame`
+      : 'Align any cube face in frame';
   }
   if (feedback.status === 'rotate') {
-    return targetFace
-      ? `Show ${FACE_COLOR_NAME[targetFace]} · ${getScanStepHint(targetFace)}`
-      : 'Show the next face in order';
+    if (activeFace) {
+      return `Show ${FACE_COLOR_NAME[activeFace]} center`;
+    }
+    return missingCount > 0
+      ? `Show another face · ${missingCount} left`
+      : 'Show an unscanned face';
   }
   if (feedback.status === 'captured') {
-    return lastCapturedFace ? `Saved · ${lastCapturedFace}` : 'Saved';
+    return lastCapturedFace ? `Saved · ${FACE_COLOR_NAME[lastCapturedFace]}` : 'Saved';
   }
   return 'Hold steady';
 }
 
 function scanTargetHint(
-  targetFace: FaceId | null,
+  activeFace: FaceId | null,
   rescanTargetFace: FaceId | null,
+  missingCount: number,
 ): string | null {
-  if (!targetFace) return null;
-  const label = FACE_COLOR_NAME[targetFace];
-  if (rescanTargetFace) return `Re-scanning ${label}`;
-  return `Scan ${label} · ${getScanStepHint(targetFace)}`;
+  if (rescanTargetFace && activeFace) {
+    return `Re-scanning ${FACE_COLOR_NAME[activeFace]}`;
+  }
+  if (activeFace) {
+    return `Scanning ${FACE_COLOR_NAME[activeFace]}`;
+  }
+  if (missingCount > 0) {
+    return `Scan any face · ${missingCount} left`;
+  }
+  return null;
 }
 
 export function DetectionOverlay({
@@ -59,6 +70,7 @@ export function DetectionOverlay({
   visible,
   scannedFaces,
   lastCapturedFace,
+  currentVisibleFace,
   knownFaceCount,
   liveScanProgress,
   rescanTargetFace = null,
@@ -70,8 +82,11 @@ export function DetectionOverlay({
   const scannedIds = Object.keys(scannedFaces).filter(
     (id) => scannedFaces[id as FaceId],
   ) as FaceId[];
-  const targetFace = rescanTargetFace ?? getNextScanFace(scannedIds);
-  const targetHint = scanTargetHint(targetFace, rescanTargetFace);
+  const missingCount = getMissingScanFaces(scannedIds).length;
+  const detectedUnscanned =
+    currentVisibleFace && !scannedFaces[currentVisibleFace] ? currentVisibleFace : null;
+  const activeFace = rescanTargetFace ?? detectedUnscanned;
+  const targetHint = scanTargetHint(activeFace, rescanTargetFace, missingCount);
 
   const panelStyle = useMemo(() => {
     const guideRect = getGuideOverlayRect(
@@ -98,16 +113,19 @@ export function DetectionOverlay({
         <div className="live-scan-dock-meta">
           {targetHint && (
             <p className="live-scan-dock-target">
-              {rescanTargetFace && targetFace ? (
+              {rescanTargetFace && activeFace ? (
                 <>
-                  Re-scanning <strong>{FACE_COLOR_NAME[targetFace]}</strong>
+                  Re-scanning <strong>{FACE_COLOR_NAME[activeFace]}</strong>
                 </>
-              ) : targetFace ? (
+              ) : activeFace ? (
                 <>
-                  Scan <strong>{FACE_COLOR_NAME[targetFace]}</strong> ·{' '}
-                  {getScanStepHint(targetFace)}
+                  Scanning <strong>{FACE_COLOR_NAME[activeFace]}</strong>
                 </>
-              ) : null}
+              ) : (
+                <>
+                  Scan <strong>any face</strong> · {missingCount} left
+                </>
+              )}
             </p>
           )}
           <p className="live-scan-dock-count">{knownFaceCount} / 6</p>
@@ -130,7 +148,7 @@ export function DetectionOverlay({
 
         <div className={`detection-status ${feedback.status}`}>
           <span className="status-text">
-            {statusLabel(feedback, lastCapturedFace, targetFace)}
+            {statusLabel(feedback, lastCapturedFace, activeFace, missingCount)}
           </span>
         </div>
       </div>

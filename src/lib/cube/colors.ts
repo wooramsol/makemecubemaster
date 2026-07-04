@@ -1,6 +1,6 @@
 import type { FaceId, StickerColor } from '../../types';
 
-/** 스캔 순서: ①W(U) → ②R → ③Y(D) → ④O(L) → ⑤G(F) → ⑥B */
+/** Palette / display order for the 6 face colours (not a required scan sequence). */
 export const CALIBRATION_ORDER: FaceId[] = ['U', 'R', 'D', 'L', 'F', 'B'];
 
 export const ALL_FACES: FaceId[] = ['U', 'R', 'D', 'L', 'F', 'B'];

@@ -1,6 +1,6 @@
 import type { FaceId, ReadColor } from '../types';
 import { CALIBRATION_ORDER, FACE_COLOR_NAME, getFaceCenterColor } from '../lib/cube/colors';
-import { getNextScanFace } from '../lib/cube/scanNet';
+import { getMissingScanFaces } from '../lib/cube/scanNet';
 import { FaceGridMini } from './FaceGridMini';
 
 /** @deprecated Use FACE_COLOR_NAME from colors.ts */
@@ -27,7 +27,7 @@ export function ScannedFacesBar({
     (id) => scannedFaces[id as FaceId],
   ) as FaceId[];
   const scannedCount = scannedIds.length;
-  const nextScanFace = rescanTargetFace ?? getNextScanFace(scannedIds);
+  const missingFaces = new Set(getMissingScanFaces(scannedIds));
 
   return (
     <div
@@ -46,7 +46,11 @@ export function ScannedFacesBar({
             empty={!scannedFaces[faceId]}
             onClick={onRescanFace}
             selected={rescanTargetFace === faceId}
-            highlightNext={interactive && nextScanFace === faceId}
+            highlightNext={
+              interactive &&
+              !scannedFaces[faceId] &&
+              (rescanTargetFace === faceId || (!rescanTargetFace && missingFaces.has(faceId)))
+            }
             clickable={interactive}
           />
         ))}

@@ -1,12 +1,15 @@
 import type { FaceId } from '../../types';
 import { CALIBRATION_ORDER, getFaceNumber } from './colors';
 
-export function getNextScanFace(scanned: Iterable<FaceId>): FaceId | null {
+/** Faces not yet captured — scan order does not matter. */
+export function getMissingScanFaces(scanned: Iterable<FaceId>): FaceId[] {
   const done = new Set(scanned);
-  for (const faceId of CALIBRATION_ORDER) {
-    if (!done.has(faceId)) return faceId;
-  }
-  return null;
+  return CALIBRATION_ORDER.filter((faceId) => !done.has(faceId));
+}
+
+/** @deprecated Palette display order only; scanning no longer follows this sequence. */
+export function getNextScanFace(scanned: Iterable<FaceId>): FaceId | null {
+  return getMissingScanFaces(scanned)[0] ?? null;
 }
 
 export function getScanStepHint(faceId: FaceId): string {
