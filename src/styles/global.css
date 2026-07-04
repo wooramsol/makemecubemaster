@@ -1652,11 +1652,11 @@ body,
   padding: 0 2px;
 }
 
-.solving-move-hint-stage-side .solving-move-hint-autoplay-toggle {
-  flex-direction: column;
+.solving-move-hint-stage-side--move {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  text-align: center;
+  justify-content: center;
+  padding: 0 2px;
 }
 
 .solving-cube-guide-shell {
@@ -2682,24 +2682,35 @@ body,
     width: calc(100% - 16px) !important;
   }
 
+  .solving-move-hint--compact {
+    --solving-hint-gutter: 10px;
+    --solving-hint-side: 78px;
+    --solving-hint-gap: 8px;
+  }
+
   .solving-move-hint-card {
     pointer-events: auto;
-    padding: 6px 8px 4px;
+    padding: 6px 10px 4px;
   }
 
   .solving-move-hint--compact .solving-move-hint-header {
     margin-bottom: 4px;
   }
 
-  .solving-move-hint--compact .solving-move-hint-header-row {
-    gap: 6px;
+  .solving-move-hint--compact .solving-move-hint-header-row,
+  .solving-move-hint--compact .solving-move-hint-stage-body {
+    display: grid;
+    grid-template-columns: var(--solving-hint-side) minmax(0, 1fr) var(--solving-hint-side);
+    column-gap: var(--solving-hint-gap);
+    align-items: center;
   }
 
   .solving-move-hint--compact .solving-move-hint-step-badge {
+    grid-column: 1;
     display: inline-flex;
     align-items: baseline;
     gap: 1px;
-    padding: 0;
+    padding: 0 0 0 var(--solving-hint-gutter);
     min-height: unset;
     min-width: unset;
     border-radius: 0;
@@ -2720,50 +2731,84 @@ body,
   }
 
   .solving-move-hint--compact .solving-move-hint-toolbar {
-    gap: 6px;
-    flex: 1;
+    grid-column: 2 / -1;
+    display: flex;
     justify-content: flex-end;
+    align-items: center;
+    gap: var(--solving-hint-gap);
+    flex: unset;
+    min-width: 0;
   }
 
   .solving-move-hint--compact .solving-move-hint-nav {
-    gap: 6px;
-    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--solving-hint-gap);
+    flex: 0 1 auto;
     justify-content: flex-end;
+    min-width: 0;
   }
 
-  .solving-move-hint--compact .solving-move-hint-prev {
-    flex: 1;
-    max-width: 88px;
+  .solving-move-hint--compact .solving-move-hint-autoplay-toggle {
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 1;
+    min-width: 0;
+    min-height: var(--touch-target-min);
   }
 
   .solving-move-hint--compact .solving-move-hint-autoplay-label {
     font-size: 10px;
-    line-height: 1.2;
+    line-height: 1.15;
+    white-space: nowrap;
   }
 
-  .solving-move-hint--compact .solving-move-hint-stage-side .solving-move-hint-autoplay-switch {
-    width: 40px;
-    height: 24px;
+  .solving-move-hint--compact .solving-move-hint-autoplay-switch {
+    width: 36px;
+    height: 20px;
+    flex-shrink: 0;
   }
 
-  .solving-move-hint--compact .solving-move-hint-stage-side .solving-move-hint-autoplay-switch::after {
-    width: 18px;
-    height: 18px;
+  .solving-move-hint--compact .solving-move-hint-autoplay-switch::after {
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
   }
 
   .solving-move-hint--compact
-    .solving-move-hint-stage-side
     .solving-move-hint-autoplay-input:checked
     + .solving-move-hint-autoplay-switch::after {
     transform: translateX(16px);
   }
 
+  .solving-move-hint--compact .solving-move-hint-prev {
+    flex: 1;
+    max-width: 72px;
+    padding: 8px 10px;
+  }
+
   .solving-move-hint--compact .solving-move-hint-next {
     flex: 1;
-    max-width: 88px;
+    max-width: 72px;
+    padding: 8px 10px;
     background: rgba(255, 255, 255, 0.92);
     color: #111;
     font-weight: 700;
+  }
+
+  .solving-move-hint--compact .solving-move-hint-stage-side--balance {
+    grid-column: 1;
+  }
+
+  .solving-move-hint--compact .solving-move-hint-stage-center {
+    grid-column: 2;
+  }
+
+  .solving-move-hint--compact .solving-move-hint-stage-side--move {
+    grid-column: 3;
+    padding-right: 4px;
   }
 
   .solving-move-hint--compact .solving-cube-guide-shell--compact {
@@ -2773,14 +2818,10 @@ body,
     min-width: 0;
   }
 
-  .solving-move-hint-stage--compact .solving-move-hint-move--side {
-    font-size: 22px;
-  }
-
-  .solving-move-hint--compact .solving-cube-guide-move-slot--overlay-side {
-    width: 34%;
-    padding-right: 2%;
-    padding-left: 0;
+  .solving-move-hint--compact .solving-move-hint-move--side {
+    font-size: 17px;
+    line-height: 1.15;
+    text-align: center;
   }
 
   .solving-move-hint-stage--compact {

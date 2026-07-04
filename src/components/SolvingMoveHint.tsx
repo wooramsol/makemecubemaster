@@ -118,7 +118,7 @@ export function SolvingMoveHint({
               <span className="solving-move-hint-step-total">{totalSteps}</span>
             </div>
             <div className="solving-move-hint-toolbar">
-              {!compact && autoplayToggle}
+              {autoplayToggle}
               {(onPrev || onNext) && (
                 <div className="solving-move-hint-nav">
                   {onPrev && (
@@ -145,7 +145,7 @@ export function SolvingMoveHint({
         <div className={`solving-move-hint-stage${compact ? ' solving-move-hint-stage--compact' : ''}`}>
           {compact ? (
             <div className="solving-move-hint-stage-body">
-              <div className="solving-move-hint-stage-side">{autoplayToggle}</div>
+              <div className="solving-move-hint-stage-side solving-move-hint-stage-side--balance" aria-hidden="true" />
               <div className="solving-move-hint-stage-center">
                 <div className="solving-cube-guide-shell solving-cube-guide-shell--compact">
                   <div className="solving-cube-guide-viewport">
@@ -157,17 +157,16 @@ export function SolvingMoveHint({
                       compact
                     />
                   </div>
-                  <div className="solving-cube-guide-move-slot solving-cube-guide-move-slot--overlay-side">
-                    <p
-                      className="solving-move-hint-move solving-move-hint-move--side"
-                      aria-label={`${move} ${angleLabel}`}
-                    >
-                      {move} {angleLabel}
-                    </p>
-                  </div>
                 </div>
               </div>
-              <div className="solving-move-hint-stage-side solving-move-hint-stage-side--balance" aria-hidden="true" />
+              <div className="solving-move-hint-stage-side solving-move-hint-stage-side--move">
+                <p
+                  className="solving-move-hint-move solving-move-hint-move--side"
+                  aria-label={`${move} ${angleLabel}`}
+                >
+                  {move} {angleLabel}
+                </p>
+              </div>
             </div>
           ) : (
             <div className="solving-cube-guide-shell">
