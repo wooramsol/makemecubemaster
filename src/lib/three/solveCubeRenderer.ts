@@ -18,7 +18,6 @@ const ORIENT_ANIM_MS = 420;
 const CUBE_HALF = CUBIE_GAP * 1.5;
 const ARROW_COLOR = 0xffeb3b;
 const ARROW_WRONG_COLOR = 0xff5252;
-const ARROW_OUTLINE_COLOR = 0x111111;
 const GUIDE_RENDER_ORDER = 1000;
 
 function guideOverlayMaterial(color: number, opacity = 1): THREE.MeshBasicMaterial {
@@ -411,7 +410,7 @@ export class SolveCubeRenderer {
     });
   }
 
-  /** Draw (or clear) the rotation arrow + layer highlight for the next move. */
+  /** Draw (or clear) the rotation arrow for the next move. */
   setMoveArrow(move: Move | null, wrong = false): void {
     if (move === this.guideMove && wrong === this.guideWrong) return;
     this.guideMove = move;
@@ -426,16 +425,6 @@ export class SolveCubeRenderer {
     const color = wrong ? ARROW_WRONG_COLOR : ARROW_COLOR;
     const normal = new THREE.Vector3(...FACE_NORMALS[face]).normalize();
 
-    const highlight = tagGuideObject(
-      new THREE.Mesh(
-        new THREE.PlaneGeometry(3.05, 3.05),
-        guideOverlayMaterial(color, 0.28),
-      ),
-    );
-    highlight.position.copy(normal.clone().multiplyScalar(CUBE_HALF + 0.02));
-    highlight.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
-    this.guideRoot.add(highlight);
-
     // Right-handed basis on the face plane: increasing arc angle is
     // counterclockwise viewed from the face's outward normal.
     let ref = new THREE.Vector3(0, 1, 0);
@@ -448,7 +437,7 @@ export class SolveCubeRenderer {
     // Center the arc on the camera-facing side of the move face.
     const phase = -sweep / 2;
     const radius = 1.28;
-    const surface = normal.clone().multiplyScalar(CUBE_HALF + 0.24);
+    const surface = normal.clone().multiplyScalar(CUBE_HALF + 0.36);
     const steps = 32;
 
     const points: THREE.Vector3[] = [];
@@ -465,30 +454,16 @@ export class SolveCubeRenderer {
 
     const curve = new THREE.CatmullRomCurve3(points);
     const trackMat = guideOverlayMaterial(color);
-    const outlineMat = guideOverlayMaterial(ARROW_OUTLINE_COLOR, 0.85);
-
-    const outline = tagGuideObject(
-      new THREE.Mesh(new THREE.TubeGeometry(curve, steps, 0.13, 10, false), outlineMat),
-    );
-    this.guideRoot.add(outline);
-
     const track = tagGuideObject(
-      new THREE.Mesh(new THREE.TubeGeometry(curve, steps, 0.095, 10, false), trackMat),
+      new THREE.Mesh(new THREE.TubeGeometry(curve, steps, 0.1, 10, false), trackMat),
     );
     this.guideRoot.add(track);
 
     const tip = points[points.length - 1]!;
     const prev = points[points.length - 2] ?? tip;
     const dir = new THREE.Vector3().subVectors(tip, prev).normalize();
-    const headOutline = tagGuideObject(
-      new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.48, 14), outlineMat.clone()),
-    );
-    headOutline.position.copy(tip).add(dir.clone().multiplyScalar(0.14));
-    headOutline.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-    this.guideRoot.add(headOutline);
-
     const head = tagGuideObject(
-      new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.4, 14), trackMat.clone()),
+      new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 14), trackMat.clone()),
     );
     head.position.copy(tip).add(dir.clone().multiplyScalar(0.14));
     head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
