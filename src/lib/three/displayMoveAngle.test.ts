@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import Cube from 'cubejs';
 import type { Move } from '../../types';
 import { MOVE_AXES, inverseMove, moveFace } from '../cube/moves';
-import { displayMoveAngle, lerpAngle } from './solveCubeRenderer';
+import { displayMoveAngle, getOrientEuler, lerpAngle } from './solveCubeRenderer';
 import { cubiesFromFacelet, solvedFacelet } from '../cube/faceletColors';
 
 /**
@@ -95,6 +95,18 @@ describe('lerpAngle', () => {
   it('takes the shortest path across the ±π wrap', () => {
     const mid = lerpAngle(0.1, 2 * Math.PI - 0.1, 0.5);
     expect(Math.abs(mid)).toBeLessThan(0.05);
+  });
+});
+
+describe('getOrientEuler', () => {
+  it('locks pitch so white (U) stays on top for every layer', () => {
+    for (const move of ['U', "U'", 'D', "D'", 'F', 'R', 'L', 'B'] as Move[]) {
+      expect(getOrientEuler(move).x).toBeCloseTo(-0.42);
+    }
+  });
+
+  it('shifts yaw per move for readable turn direction', () => {
+    expect(Math.abs(getOrientEuler('U').y - getOrientEuler('R').y)).toBeGreaterThan(0.05);
   });
 });
 
