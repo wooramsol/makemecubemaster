@@ -88,6 +88,21 @@ export function SolvingMoveHint({
 
   if (!visible) return null;
 
+  const autoplayToggle = (
+    <label className="solving-move-hint-autoplay-toggle">
+      <span className="solving-move-hint-autoplay-label">Auto-play</span>
+      <input
+        type="checkbox"
+        className="solving-move-hint-autoplay-input"
+        checked={autoPlay}
+        onChange={(e) => {
+          setAutoPlay(e.target.checked);
+        }}
+      />
+      <span className="solving-move-hint-autoplay-switch" aria-hidden="true" />
+    </label>
+  );
+
   return (
     <div
       className={`solving-move-hint${compact ? ' solving-move-hint--compact' : ''}`}
@@ -103,18 +118,7 @@ export function SolvingMoveHint({
               <span className="solving-move-hint-step-total">{totalSteps}</span>
             </div>
             <div className="solving-move-hint-toolbar">
-              <label className="solving-move-hint-autoplay-toggle">
-                <span className="solving-move-hint-autoplay-label">Auto-play</span>
-                <input
-                  type="checkbox"
-                  className="solving-move-hint-autoplay-input"
-                  checked={autoPlay}
-                  onChange={(e) => {
-                    setAutoPlay(e.target.checked);
-                  }}
-                />
-                <span className="solving-move-hint-autoplay-switch" aria-hidden="true" />
-              </label>
+              {!compact && autoplayToggle}
               {(onPrev || onNext) && (
                 <div className="solving-move-hint-nav">
                   {onPrev && (
@@ -139,34 +143,47 @@ export function SolvingMoveHint({
         </div>
 
         <div className={`solving-move-hint-stage${compact ? ' solving-move-hint-stage--compact' : ''}`}>
-          <div className={`solving-cube-guide-shell${compact ? ' solving-cube-guide-shell--compact' : ''}`}>
-            <div className="solving-cube-guide-viewport">
-              <SolvingCubeGuide
-                facelet={facelet}
-                moves={moves}
-                currentIndex={currentIndex}
-                wrongMove={wrongMove}
-                compact={compact}
-              />
+          {compact ? (
+            <div className="solving-move-hint-stage-body">
+              <div className="solving-move-hint-stage-side">{autoplayToggle}</div>
+              <div className="solving-cube-guide-shell solving-cube-guide-shell--compact">
+                <div className="solving-cube-guide-viewport">
+                  <SolvingCubeGuide
+                    facelet={facelet}
+                    moves={moves}
+                    currentIndex={currentIndex}
+                    wrongMove={wrongMove}
+                    compact
+                  />
+                </div>
+                <div className="solving-cube-guide-move-slot solving-cube-guide-move-slot--overlay-side">
+                  <p
+                    className="solving-move-hint-move solving-move-hint-move--side"
+                    aria-label={`${move} ${angleLabel}`}
+                  >
+                    {move} {angleLabel}
+                  </p>
+                </div>
+              </div>
             </div>
-            {!compact && (
+          ) : (
+            <div className="solving-cube-guide-shell">
+              <div className="solving-cube-guide-viewport">
+                <SolvingCubeGuide
+                  facelet={facelet}
+                  moves={moves}
+                  currentIndex={currentIndex}
+                  wrongMove={wrongMove}
+                  compact={false}
+                />
+              </div>
               <div className="solving-cube-guide-move-slot solving-cube-guide-move-slot--overlay-top">
                 <p className="solving-move-hint-move" aria-label={`${move} ${angleLabel}`}>
                   {move} {angleLabel}
                 </p>
               </div>
-            )}
-            {compact && (
-              <div className="solving-cube-guide-move-slot solving-cube-guide-move-slot--overlay-side">
-                <p
-                  className="solving-move-hint-move solving-move-hint-move--side"
-                  aria-label={`${move} ${angleLabel}`}
-                >
-                  {move} {angleLabel}
-                </p>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {wrong && (
