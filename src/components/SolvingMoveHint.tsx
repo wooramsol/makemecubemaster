@@ -146,25 +146,28 @@ export function SolvingMoveHint({
           {compact ? (
             <div className="solving-move-hint-stage-body">
               <div className="solving-move-hint-stage-side">{autoplayToggle}</div>
-              <div className="solving-cube-guide-shell solving-cube-guide-shell--compact">
-                <div className="solving-cube-guide-viewport">
-                  <SolvingCubeGuide
-                    facelet={facelet}
-                    moves={moves}
-                    currentIndex={currentIndex}
-                    wrongMove={wrongMove}
-                    compact
-                  />
-                </div>
-                <div className="solving-cube-guide-move-slot solving-cube-guide-move-slot--overlay-side">
-                  <p
-                    className="solving-move-hint-move solving-move-hint-move--side"
-                    aria-label={`${move} ${angleLabel}`}
-                  >
-                    {move} {angleLabel}
-                  </p>
+              <div className="solving-move-hint-stage-center">
+                <div className="solving-cube-guide-shell solving-cube-guide-shell--compact">
+                  <div className="solving-cube-guide-viewport">
+                    <SolvingCubeGuide
+                      facelet={facelet}
+                      moves={moves}
+                      currentIndex={currentIndex}
+                      wrongMove={wrongMove}
+                      compact
+                    />
+                  </div>
+                  <div className="solving-cube-guide-move-slot solving-cube-guide-move-slot--overlay-side">
+                    <p
+                      className="solving-move-hint-move solving-move-hint-move--side"
+                      aria-label={`${move} ${angleLabel}`}
+                    >
+                      {move} {angleLabel}
+                    </p>
+                  </div>
                 </div>
               </div>
+              <div className="solving-move-hint-stage-side solving-move-hint-stage-side--balance" aria-hidden="true" />
             </div>
           ) : (
             <div className="solving-cube-guide-shell">

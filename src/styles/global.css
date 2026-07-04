@@ -1629,9 +1629,16 @@ body,
 }
 
 .solving-move-hint-stage-body {
-  display: flex;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 72px;
   align-items: stretch;
   gap: 6px;
+  min-width: 0;
+}
+
+.solving-move-hint-stage-center {
+  display: flex;
+  justify-content: center;
   min-width: 0;
 }
 
@@ -2690,27 +2697,26 @@ body,
 
   .solving-move-hint--compact .solving-move-hint-step-badge {
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--touch-target-min);
-    min-width: 72px;
-    padding: 8px 14px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.12);
+    align-items: baseline;
+    gap: 1px;
+    padding: 0;
+    min-height: unset;
+    min-width: unset;
+    border-radius: 0;
+    background: none;
     box-shadow: none;
-    gap: 2px;
   }
 
   .solving-move-hint--compact .solving-move-hint-step-current,
   .solving-move-hint--compact .solving-move-hint-step-total {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 700;
   }
 
   .solving-move-hint--compact .solving-move-hint-step-sep {
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
-    margin: 0;
+    margin: 0 1px;
   }
 
   .solving-move-hint--compact .solving-move-hint-toolbar {
@@ -2763,7 +2769,7 @@ body,
   .solving-move-hint--compact .solving-cube-guide-shell--compact {
     --solving-cube-shell-height-mobile: 148px;
     height: var(--solving-cube-shell-height-mobile);
-    flex: 1;
+    width: 100%;
     min-width: 0;
   }
 
