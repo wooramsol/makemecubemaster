@@ -463,7 +463,7 @@ export class SolveCubeRenderer {
     const prev = points[points.length - 2] ?? tip;
     const dir = new THREE.Vector3().subVectors(tip, prev).normalize();
     const head = tagGuideObject(
-      new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 14), trackMat.clone()),
+      new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.56, 14), trackMat.clone()),
     );
     head.position.copy(tip).add(dir.clone().multiplyScalar(0.14));
     head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
