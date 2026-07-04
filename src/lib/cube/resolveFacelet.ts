@@ -6,6 +6,7 @@ import { isCubePhysicallySolvable } from './solvability';
 import {
   applyRotationIndices,
   enumerateScanOrientations,
+  inferOrientationIndicesFromScans,
 } from './scanOrientationSearch';
 import type { FaceId, StickerColor } from '../../types';
 import { buildFaceletFromMap } from './state';
@@ -47,8 +48,8 @@ function isStructurallyValidFacelet(facelet: string): boolean {
 
 /**
  * Align per-face scan grids to a solvable Singmaster facelet.
- * Exhaustively searches 4⁶ rotations on raw scans, then applies the same
- * rotation to reconciled colours for the solver.
+ * Exhaustively searches 4⁶ rotations on raw scans, then builds the solver
+ * facelet from the same raw grids (not colour-reconciled copies).
  */
 export function resolveFaceletForSolve(
   scannedFaces: Record<FaceId, StickerColor[]> | Map<FaceId, StickerColor[]>,
@@ -61,9 +62,19 @@ export function resolveFaceletForSolve(
   const raw = rawFaces ? facesFromRecord(rawFaces) : reconciled;
 
   const tryApply = (rotationIndices: Record<FaceId, number>): ResolvedFacelet | null => {
-    const solverFacelet = buildFaceletFromMap(applyRotationIndices(reconciled, rotationIndices));
-    if (!isSolvableFacelet(solverFacelet)) return null;
-    return { facelet: solverFacelet, rotationIndices };
+    const fromRaw = buildFaceletFromMap(applyRotationIndices(raw, rotationIndices));
+    if (isSolvableFacelet(fromRaw)) {
+      return { facelet: fromRaw, rotationIndices };
+    }
+    if (raw !== reconciled) {
+      const fromReconciled = buildFaceletFromMap(
+        applyRotationIndices(reconciled, rotationIndices),
+      );
+      if (isSolvableFacelet(fromReconciled)) {
+        return { facelet: fromReconciled, rotationIndices };
+      }
+    }
+    return null;
   };
 
   const structural = enumerateScanOrientations(raw, isStructurallyValidFacelet, {
@@ -93,9 +104,17 @@ export function resolveFaceletForSolve(
     if (solved) return solved;
   }
 
-  return findSolvableCubeFromCaptures(
+  const fallback = findSolvableCubeFromCaptures(
     captures,
     isSolvableFacelet,
     Math.min(3_000, remainingMs(deadline)),
   );
+  if (!fallback) return null;
+  if (raw.size === 6) {
+    return {
+      facelet: fallback.facelet,
+      rotationIndices: inferOrientationIndicesFromScans(raw, fallback.facelet),
+    };
+  }
+  return fallback;
 }

@@ -38,7 +38,7 @@ import {
 } from '../lib/cube/solvingStepPolicy';
 import { detectWrongMoveFromColors } from '../lib/cube/detectWrongMove';
 import { createSolverWorker, type SolverResponse } from '../lib/cube/solverClient';
-import { resolveDisplayOrientations } from '../lib/cube/scanDisplayLayout';
+import { resolveDisplayOrientations, faceletInScanLayout } from '../lib/cube/scanDisplayLayout';
 import { emptyColorCounts, getCalibrationFeedback, isColorsReadable } from '../lib/vision/colorClassifier';
 import { formatColourMismatchError, formatArrangementFailureError, isCubeColorBalanced, hasUncertainCells, reconcileLiveScanFaces, solveMapFromScannedRecord } from '../lib/vision/cubeColorReconcile';
 import {
@@ -92,6 +92,8 @@ export interface CubeAppState {
   lastCapturedFace: FaceId | null;
   solvingFeedback: SolvingFeedback;
   solvingFacelet: string;
+  /** Guide/AR cube colours in the same layout as the scan palette. */
+  solvingDisplayFacelet: string;
   /** Per-face orientation used by the solver vs raw scan grids (for guide display). */
   scanFaceOrientations: Partial<Record<FaceId, number>>;
   /** Stable id for a solve run; used to reset auto-play only on new sessions. */
@@ -151,6 +153,7 @@ const initialState: CubeAppState = {
   lastCapturedFace: null,
   solvingFeedback: initialSolvingFeedback,
   solvingFacelet: '',
+  solvingDisplayFacelet: '',
   scanFaceOrientations: {},
   solutionSessionKey: '',
 };
@@ -292,6 +295,10 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
 
     faceletRef.current = nextFacelet;
     solutionRef.current = { ...solution, currentIndex: nextIndex };
+    const nextDisplayFacelet = faceletInScanLayout(
+      nextFacelet,
+      scanFaceOrientationsRef.current,
+    );
 
     if (nextIndex >= solution.moves.length) {
       frameProcessor.current?.setSolvingScanMode(false);
@@ -309,6 +316,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
           solution: { ...prev.solution, currentIndex: nextIndex },
           solvingFeedback: initialSolvingFeedback,
           solvingFacelet: nextFacelet,
+          solvingDisplayFacelet: nextDisplayFacelet,
         };
       }
       return {
@@ -316,6 +324,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         solution: { ...prev.solution, currentIndex: nextIndex },
         solvingFeedback: initialSolvingFeedback,
         solvingFacelet: nextFacelet,
+        solvingDisplayFacelet: nextDisplayFacelet,
       };
     });
     stepReadyMs.current = Date.now();
@@ -486,6 +495,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
             msg.orientationIndices,
           );
           scanFaceOrientationsRef.current = orientations;
+          const displayFacelet = faceletInScanLayout(msg.facelet, orientations);
           solutionRef.current = { moves: msg.moves, currentIndex: 0 };
           solvingStartMs.current = Date.now();
           stepReadyMs.current = Date.now();
@@ -496,6 +506,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
             detectionFeedback: initialFeedback,
             solvingFeedback: initialSolvingFeedback,
             solvingFacelet: msg.facelet,
+            solvingDisplayFacelet: displayFacelet,
             scanFaceOrientations: orientations,
             solutionSessionKey: `${msg.facelet}:${msg.moves.join(' ')}`,
             currentPose: lastPoseRef.current ?? s.currentPose,
@@ -647,6 +658,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         solution: null,
         solvingFeedback: initialSolvingFeedback,
         solvingFacelet: '',
+        solvingDisplayFacelet: '',
         scanFaceOrientations: {},
         solutionSessionKey: '',
       }));
@@ -668,6 +680,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       solution: null,
       solvingFeedback: initialSolvingFeedback,
       solvingFacelet: '',
+      solvingDisplayFacelet: '',
       scanFaceOrientations: {},
       solutionSessionKey: '',
     }));
@@ -1225,6 +1238,10 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
 
     faceletRef.current = nextFacelet;
     solutionRef.current = { ...solution, currentIndex: indexToUndo };
+    const nextDisplayFacelet = faceletInScanLayout(
+      nextFacelet,
+      scanFaceOrientationsRef.current,
+    );
 
     setState((prev) => {
       if (!prev.solution) return prev;
@@ -1234,6 +1251,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         solution: { ...prev.solution, currentIndex: indexToUndo },
         solvingFeedback: initialSolvingFeedback,
         solvingFacelet: nextFacelet,
+        solvingDisplayFacelet: nextDisplayFacelet,
       };
     });
 

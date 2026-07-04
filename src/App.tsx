@@ -15,7 +15,6 @@ import { useCubeApp } from './hooks/useCubeApp';
 import { useWebcam } from './hooks/useWebcam';
 import { COLOR_HEX, COLOR_LEARN_ORDER, hasPersistedColorCalibration } from './lib/vision/colorReference';
 import { faceletToFaceMap } from './lib/cube/state';
-import { faceletInScanLayout } from './lib/cube/scanDisplayLayout';
 import type { FaceId, StickerColor } from './types';
 import './styles/global.css';
 
@@ -115,10 +114,7 @@ export default function App() {
   const overlayWidth = cameraBox.width || viewportSize.width;
   const overlayHeight = cameraBox.height || viewportSize.height;
 
-  const solvingDisplayFacelet = useMemo(() => {
-    if (!state.solvingFacelet) return '';
-    return faceletInScanLayout(state.solvingFacelet, state.scanFaceOrientations);
-  }, [state.solvingFacelet, state.scanFaceOrientations]);
+  const solvingDisplayFacelet = state.solvingDisplayFacelet;
 
   const solvingFaceColors = useMemo<Partial<Record<FaceId, StickerColor[]>>>(() => {
     if (!solvingDisplayFacelet) return {};
