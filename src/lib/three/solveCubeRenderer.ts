@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import Cube from 'cubejs';
 import type { FaceId, Move } from '../../types';
 import { FACE_NORMALS, isDoubleMove, isPrimeMove, moveFace, MOVE_AXES } from '../cube/moves';
-import { getMoveHoldFace } from '../cube/moveGuidanceView';
 import {
   CUBIE_BODY_HEX,
   cubiesFromFacelet,
@@ -49,39 +48,17 @@ export function displayMoveAngle(move: Move): number {
   return sign * (isDoubleMove(move) ? Math.PI : Math.PI / 2);
 }
 
-/** Cube yaw so the move's hold face points at the camera (+Z). */
-function guideYawForHoldFace(holdFace: FaceId): number {
-  if (holdFace === 'R') return -Math.PI / 2;
-  if (holdFace === 'L') return Math.PI / 2;
-  return 0;
-}
-
-function easeInOut(t: number): number {
-  return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-}
+/** Fixed guide pose: white (U) on top with a slight 3/4 view — never per-move. */
+const GUIDE_FIXED_EULER = new THREE.Euler(-0.42, 0.62, 0, 'XYZ');
 
 /** Shortest-path angle interpolation (radians). */
 export function lerpAngle(a: number, b: number, t: number): number {
   return a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 }
 
-/** Target whole-cube euler for the solving guide hold pose. */
-export function getOrientEuler(move: Move): THREE.Euler {
-  const holdFace = getMoveHoldFace(move);
-  const layer = moveFace(move);
-  const baseYaw = guideYawForHoldFace(holdFace);
-
-  let pitch = 0;
-  let sideYaw = -0.32;
-  if (layer === 'D') {
-    pitch = -0.5;
-  } else if (layer !== 'U') {
-    const normal = new THREE.Vector3(...FACE_NORMALS[layer]);
-    normal.applyEuler(new THREE.Euler(0, baseYaw, 0));
-    sideYaw = normal.x >= 0 ? -0.45 : 0.45;
-  }
-
-  return new THREE.Euler(pitch, baseYaw + sideYaw, 0, 'XYZ');
+/** Whole-cube euler for the solving guide — fixed white-up view. */
+export function getOrientEuler(_move?: Move): THREE.Euler {
+  return GUIDE_FIXED_EULER.clone();
 }
 
 interface CubieMesh {
@@ -184,7 +161,7 @@ export class SolveCubeRenderer {
     fill.position.set(-3, 2, 4);
     this.scene.add(fill);
 
-    this.cubeRoot.rotation.set(0, 0, 0);
+    this.cubeRoot.rotation.copy(GUIDE_FIXED_EULER);
     this.scene.add(this.cubeRoot);
     this.guideRoot.matrixAutoUpdate = false;
     this.guideRoot.renderOrder = GUIDE_RENDER_ORDER;
@@ -351,52 +328,17 @@ export class SolveCubeRenderer {
   }
 
   /**
-   * Orient the cube the way the user should hold it for this move:
-   * hold face toward the camera, turning layer peeking into view.
+   * Keep the guide cube fixed with white (U) on top for every move.
    */
-  orientForMove(move: Move): void {
-    this.cubeRoot.rotation.copy(getOrientEuler(move));
+  orientForMove(_move: Move): void {
+    this.cubeRoot.rotation.copy(GUIDE_FIXED_EULER);
     this.renderFrame();
   }
 
-  /** Smoothly rotate the whole cube to the next guide hold pose. */
-  animateOrientForMove(move: Move, durationMs = ORIENT_ANIM_MS): Promise<void> {
-    if (this.disposed || this.animating) {
-      this.orientForMove(move);
-      return Promise.resolve();
-    }
-
-    const target = getOrientEuler(move);
-    const start = this.cubeRoot.rotation.clone();
-    const startMs = performance.now();
-    this.animating = true;
-
-    return new Promise((resolve) => {
-      const tick = (now: number) => {
-        if (this.disposed) {
-          this.animating = false;
-          resolve();
-          return;
-        }
-
-        const t = easeInOut(Math.min(1, (now - startMs) / durationMs));
-        this.cubeRoot.rotation.x = lerpAngle(start.x, target.x, t);
-        this.cubeRoot.rotation.y = lerpAngle(start.y, target.y, t);
-        this.cubeRoot.rotation.z = lerpAngle(start.z, target.z, t);
-        this.renderFrame();
-
-        if (t < 1) {
-          this.animRafId = requestAnimationFrame(tick);
-        } else {
-          this.cubeRoot.rotation.copy(target);
-          this.animating = false;
-          this.animRafId = 0;
-          this.renderFrame();
-          resolve();
-        }
-      };
-      this.animRafId = requestAnimationFrame(tick);
-    });
+  /** Orientation is fixed — snap immediately without animating the whole cube. */
+  animateOrientForMove(move: Move, _durationMs = ORIENT_ANIM_MS): Promise<void> {
+    this.orientForMove(move);
+    return Promise.resolve();
   }
 
   /** Draw (or clear) the rotation arrow + layer highlight for the next move. */
