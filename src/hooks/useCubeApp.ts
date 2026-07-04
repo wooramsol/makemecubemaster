@@ -38,7 +38,7 @@ import {
 } from '../lib/cube/solvingStepPolicy';
 import { detectWrongMoveFromColors } from '../lib/cube/detectWrongMove';
 import { createSolverWorker, type SolverResponse } from '../lib/cube/solverClient';
-import { inferScanOrientationIndices } from '../lib/cube/scanDisplayLayout';
+import { resolveDisplayOrientations } from '../lib/cube/scanDisplayLayout';
 import { emptyColorCounts, getCalibrationFeedback, isColorsReadable } from '../lib/vision/colorClassifier';
 import { formatColourMismatchError, formatArrangementFailureError, isCubeColorBalanced, hasUncertainCells, reconcileLiveScanFaces, solveMapFromScannedRecord } from '../lib/vision/cubeColorReconcile';
 import {
@@ -154,26 +154,6 @@ const initialState: CubeAppState = {
   scanFaceOrientations: {},
   solutionSessionKey: '',
 };
-
-function hasCompleteOrientations(
-  orientations: Partial<Record<FaceId, number>>,
-): orientations is Record<FaceId, number> {
-  return FACELET_ORDER.every((faceId) => orientations[faceId] !== undefined);
-}
-
-function resolveScanFaceOrientations(
-  facelet: string,
-  fromWorker: Record<FaceId, number> | undefined,
-  cached: Partial<Record<FaceId, number>>,
-  rawScanMap: Map<FaceId, StickerColor[]>,
-): Record<FaceId, number> {
-  if (fromWorker && hasCompleteOrientations(fromWorker)) return fromWorker;
-  if (hasCompleteOrientations(cached)) return cached;
-  if (rawScanMap.size === 6 && facelet.length === 54) {
-    return inferScanOrientationIndices(rawScanMap, facelet);
-  }
-  return fromWorker ?? (cached as Record<FaceId, number>);
-}
 
 export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
   const [state, setState] = useState<CubeAppState>(initialState);
@@ -486,20 +466,24 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         } else if (msg.type === 'resolved') {
           if (msg.id !== requestId.current) return;
           faceletRef.current = msg.facelet;
-          scanFaceOrientationsRef.current = msg.orientationIndices;
+          const orientations = resolveDisplayOrientations(
+            msg.facelet,
+            scanLayoutFacesRef.current,
+            msg.orientationIndices,
+          );
+          scanFaceOrientationsRef.current = orientations;
           setState((s) => ({
             ...s,
-            scanFaceOrientations: msg.orientationIndices,
+            scanFaceOrientations: orientations,
           }));
         } else if (msg.type === 'solution') {
           if (msg.id !== requestId.current) return;
           clearSolveTimeout();
           faceletRef.current = msg.facelet;
-          const orientations = resolveScanFaceOrientations(
+          const orientations = resolveDisplayOrientations(
             msg.facelet,
-            msg.orientationIndices,
-            scanFaceOrientationsRef.current,
             scanLayoutFacesRef.current,
+            msg.orientationIndices,
           );
           scanFaceOrientationsRef.current = orientations;
           solutionRef.current = { moves: msg.moves, currentIndex: 0 };

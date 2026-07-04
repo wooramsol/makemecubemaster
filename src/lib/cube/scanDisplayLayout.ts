@@ -3,6 +3,20 @@ import { faceOrientationAtIndex, inverseFaceOrientationIndex } from './faceOrien
 import { inferOrientationIndicesFromScans } from './scanOrientationSearch';
 import { buildFaceletFromMap, faceletToFaceMap, FACELET_ORDER } from './state';
 
+function faceGridExactMatch(a: StickerColor[], b: StickerColor[]): boolean {
+  if (a.length !== 9 || b.length !== 9) return false;
+  for (let i = 0; i < 9; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function hasCompleteOrientations(
+  orientations: Partial<Record<FaceId, number>>,
+): orientations is Record<FaceId, number> {
+  return FACELET_ORDER.every((faceId) => orientations[faceId] !== undefined);
+}
+
 /** Apply one of four scan-orientation variants (90° rotations only). */
 export function orientFaceByIndex(colors: StickerColor[], index: number): StickerColor[] {
   return faceOrientationAtIndex(colors, index);
@@ -19,6 +33,53 @@ export function inferScanOrientationIndices(
   solverFacelet: string,
 ): Record<FaceId, number> {
   return inferOrientationIndicesFromScans(scannedFaces, solverFacelet);
+}
+
+/** True when mapped display grids exactly match the raw scan palette. */
+export function displayMatchesRawScans(
+  solverFacelet: string,
+  orientationIndices: Partial<Record<FaceId, number>>,
+  rawScans: Map<FaceId, StickerColor[]>,
+): boolean {
+  if (!solverFacelet || solverFacelet.length !== 54 || rawScans.size !== 6) return false;
+  if (!hasCompleteOrientations(orientationIndices)) return false;
+
+  const display = faceletToFaceMap(faceletInScanLayout(solverFacelet, orientationIndices));
+  for (const faceId of FACELET_ORDER) {
+    const raw = rawScans.get(faceId);
+    const shown = display.get(faceId);
+    if (!raw || !shown || !faceGridExactMatch(raw, shown)) return false;
+  }
+  return true;
+}
+
+/**
+ * Pick per-face rotation indices so the solving guide matches the scan palette.
+ * Always prefers a joint 4⁶ search on raw scans over worker-provided indices.
+ */
+export function resolveDisplayOrientations(
+  solverFacelet: string,
+  rawScans: Map<FaceId, StickerColor[]>,
+  workerOrientations?: Partial<Record<FaceId, number>>,
+): Record<FaceId, number> {
+  if (rawScans.size !== 6 || solverFacelet.length !== 54) {
+    return (workerOrientations ?? {}) as Record<FaceId, number>;
+  }
+
+  const inferred = inferScanOrientationIndices(rawScans, solverFacelet);
+  if (displayMatchesRawScans(solverFacelet, inferred, rawScans)) {
+    return inferred;
+  }
+
+  if (
+    workerOrientations &&
+    hasCompleteOrientations(workerOrientations) &&
+    displayMatchesRawScans(solverFacelet, workerOrientations, rawScans)
+  ) {
+    return workerOrientations;
+  }
+
+  return inferred;
 }
 
 /** Map solver facelet stickers back to the scanned per-face grid layout. */

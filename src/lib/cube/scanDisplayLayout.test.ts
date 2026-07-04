@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import type { FaceId, StickerColor } from '../../types';
 import { rotateFaceClockwise } from './faceOrientation';
 import {
+  displayMatchesRawScans,
   faceletInScanLayout,
   inferScanOrientationIndices,
   inverseOrientationIndex,
   orientFaceByIndex,
+  resolveDisplayOrientations,
 } from './scanDisplayLayout';
 import { buildFaceletFromMap, faceletToFaceMap } from './state';
 
@@ -87,6 +89,25 @@ describe('scanDisplayLayout', () => {
 
     const indices = inferScanOrientationIndices(scanned, canonical);
     expect(indices.U).toBe(0);
+  });
+
+  it('resolveDisplayOrientations matches raw scans and ignores wrong worker indices', () => {
+    const canonical = Cube.random().asString();
+    const canonicalMap = faceletToFaceMap(canonical);
+    const scanned = rotateScannedFaces(canonicalMap, {
+      U: 1,
+      R: 2,
+      F: 3,
+      D: 1,
+      L: 2,
+      B: 3,
+    });
+
+    const wrongWorker = { U: 0, R: 0, F: 0, D: 0, L: 0, B: 0 };
+    const resolved = resolveDisplayOrientations(canonical, scanned, wrongWorker);
+
+    expect(displayMatchesRawScans(canonical, resolved, scanned)).toBe(true);
+    expect(faceletInScanLayout(canonical, resolved)).toBe(buildFaceletFromMap(scanned));
   });
 
   it('round-trips after applying a move on the solver facelet', () => {
