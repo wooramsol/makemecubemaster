@@ -48,36 +48,25 @@ function isStructurallyValidFacelet(facelet: string): boolean {
 
 /**
  * Align per-face scan grids to a solvable Singmaster facelet.
- * Exhaustively searches 4⁶ rotations on raw scans, then builds the solver
- * facelet from the same raw grids (not colour-reconciled copies).
+ * Search and solver both use the same scan-layout face map so orientation
+ * indices round-trip to the palette shown during solving.
  */
 export function resolveFaceletForSolve(
   scannedFaces: Record<FaceId, StickerColor[]> | Map<FaceId, StickerColor[]>,
   captures: StickerColor[][],
-  rawFaces?: Record<FaceId, StickerColor[]> | Map<FaceId, StickerColor[]>,
+  _rawFaces?: Record<FaceId, StickerColor[]> | Map<FaceId, StickerColor[]>,
   budgetMs = RESOLVE_BUDGET_MS,
 ): ResolvedFacelet | null {
   const deadline = Date.now() + budgetMs;
-  const reconciled = facesFromRecord(scannedFaces);
-  const raw = rawFaces ? facesFromRecord(rawFaces) : reconciled;
+  const layout = facesFromRecord(scannedFaces);
 
   const tryApply = (rotationIndices: Record<FaceId, number>): ResolvedFacelet | null => {
-    const fromRaw = buildFaceletFromMap(applyRotationIndices(raw, rotationIndices));
-    if (isSolvableFacelet(fromRaw)) {
-      return { facelet: fromRaw, rotationIndices };
-    }
-    if (raw !== reconciled) {
-      const fromReconciled = buildFaceletFromMap(
-        applyRotationIndices(reconciled, rotationIndices),
-      );
-      if (isSolvableFacelet(fromReconciled)) {
-        return { facelet: fromReconciled, rotationIndices };
-      }
-    }
-    return null;
+    const solverFacelet = buildFaceletFromMap(applyRotationIndices(layout, rotationIndices));
+    if (!isSolvableFacelet(solverFacelet)) return null;
+    return { facelet: solverFacelet, rotationIndices };
   };
 
-  const structural = enumerateScanOrientations(raw, isStructurallyValidFacelet, {
+  const structural = enumerateScanOrientations(layout, isStructurallyValidFacelet, {
     deadlineMs: remainingMs(deadline),
     requirePerfectAdjacency: true,
   });
@@ -86,16 +75,16 @@ export function resolveFaceletForSolve(
     if (solved) return solved;
   }
 
-  const rawSolvable = enumerateScanOrientations(raw, isSolvableFacelet, {
+  const layoutSolvable = enumerateScanOrientations(layout, isSolvableFacelet, {
     deadlineMs: remainingMs(deadline),
     requirePerfectAdjacency: true,
   });
-  if (rawSolvable) {
-    const solved = tryApply(rawSolvable.rotationIndices);
+  if (layoutSolvable) {
+    const solved = tryApply(layoutSolvable.rotationIndices);
     if (solved) return solved;
   }
 
-  const relaxed = enumerateScanOrientations(raw, isSolvableFacelet, {
+  const relaxed = enumerateScanOrientations(layout, isSolvableFacelet, {
     deadlineMs: remainingMs(deadline),
     requirePerfectAdjacency: false,
   });
@@ -110,10 +99,10 @@ export function resolveFaceletForSolve(
     Math.min(3_000, remainingMs(deadline)),
   );
   if (!fallback) return null;
-  if (raw.size === 6) {
+  if (layout.size === 6) {
     return {
       facelet: fallback.facelet,
-      rotationIndices: inferOrientationIndicesFromScans(raw, fallback.facelet),
+      rotationIndices: inferOrientationIndicesFromScans(layout, fallback.facelet),
     };
   }
   return fallback;

@@ -2,6 +2,10 @@ import Cube from 'cubejs';
 import { describe, expect, it } from 'vitest';
 import { rotateFaceClockwise } from './faceOrientation';
 import { resolveFaceletForSolve, isSolvableFacelet } from './resolveFacelet';
+import {
+  displayMatchesRawScans,
+  faceletInScanLayout,
+} from './scanDisplayLayout';
 import { buildFaceletFromMap, faceletToFaceMap } from './state';
 import type { FaceId, StickerColor } from '../../types';
 
@@ -40,10 +44,10 @@ describe('resolveFaceletForSolve', () => {
     expect(resolveFaceletForSolve(record, captures)?.facelet).toBe(canonical);
   });
 
-  it('prefers raw rotated scans over reconciled colour fixes for the solver', () => {
+  it('returns orientation indices that round-trip to the scan layout', () => {
     const canonical = Cube.random().asString();
     const canonicalMap = faceletToFaceMap(canonical);
-    const raw = rotateScannedFaces(canonicalMap, {
+    const layout = rotateScannedFaces(canonicalMap, {
       U: 1,
       R: 2,
       F: 3,
@@ -51,17 +55,19 @@ describe('resolveFaceletForSolve', () => {
       L: 2,
       B: 3,
     });
-    const reconciled = new Map(raw);
-    const f = reconciled.get('F')!;
-    reconciled.set('F', [...f.slice(0, 3), 'R', ...f.slice(4)] as StickerColor[]);
+    const captures = [...layout.values()];
 
-    const captures = [...raw.values()];
     const resolved = resolveFaceletForSolve(
-      Object.fromEntries(reconciled) as Record<FaceId, StickerColor[]>,
+      Object.fromEntries(layout) as Record<FaceId, StickerColor[]>,
       captures,
-      raw,
     );
 
-    expect(resolved?.facelet).toBe(canonical);
+    expect(resolved).not.toBeNull();
+    expect(
+      displayMatchesRawScans(resolved!.facelet, resolved!.rotationIndices, layout),
+    ).toBe(true);
+    expect(faceletInScanLayout(resolved!.facelet, resolved!.rotationIndices)).toBe(
+      buildFaceletFromMap(layout),
+    );
   });
 });

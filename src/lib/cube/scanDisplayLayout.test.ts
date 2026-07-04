@@ -10,6 +10,7 @@ import {
   orientFaceByIndex,
   resolveDisplayOrientations,
 } from './scanDisplayLayout';
+import { resolveFaceletForSolve } from './resolveFacelet';
 import { buildFaceletFromMap, faceletToFaceMap } from './state';
 
 function rotateScannedFaces(
@@ -91,7 +92,37 @@ describe('scanDisplayLayout', () => {
     expect(indices.U).toBe(0);
   });
 
-  it('resolveDisplayOrientations matches raw scans and ignores wrong worker indices', () => {
+  it('resolveDisplayOrientations prefers valid worker indices', () => {
+    const canonical = Cube.random().asString();
+    const canonicalMap = faceletToFaceMap(canonical);
+    const scanned = rotateScannedFaces(canonicalMap, {
+      U: 1,
+      R: 2,
+      F: 3,
+      D: 1,
+      L: 2,
+      B: 3,
+    });
+
+    const resolved = resolveFaceletForSolve(
+      Object.fromEntries(scanned) as Record<FaceId, StickerColor[]>,
+      [...scanned.values()],
+    );
+    expect(resolved).not.toBeNull();
+
+    const orientations = resolveDisplayOrientations(
+      resolved!.facelet,
+      scanned,
+      resolved!.rotationIndices,
+    );
+
+    expect(orientations).toEqual(resolved!.rotationIndices);
+    expect(faceletInScanLayout(resolved!.facelet, orientations)).toBe(
+      buildFaceletFromMap(scanned),
+    );
+  });
+
+  it('resolveDisplayOrientations infers when worker indices are wrong', () => {
     const canonical = Cube.random().asString();
     const canonicalMap = faceletToFaceMap(canonical);
     const scanned = rotateScannedFaces(canonicalMap, {

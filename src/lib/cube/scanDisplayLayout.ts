@@ -55,31 +55,26 @@ export function displayMatchesRawScans(
 
 /**
  * Pick per-face rotation indices so the solving guide matches the scan palette.
- * Always prefers a joint 4⁶ search on raw scans over worker-provided indices.
+ * Prefer worker indices from orientation search; infer only when they do not match.
  */
 export function resolveDisplayOrientations(
   solverFacelet: string,
-  rawScans: Map<FaceId, StickerColor[]>,
+  scanLayout: Map<FaceId, StickerColor[]>,
   workerOrientations?: Partial<Record<FaceId, number>>,
 ): Record<FaceId, number> {
-  if (rawScans.size !== 6 || solverFacelet.length !== 54) {
+  if (scanLayout.size !== 6 || solverFacelet.length !== 54) {
     return (workerOrientations ?? {}) as Record<FaceId, number>;
-  }
-
-  const inferred = inferScanOrientationIndices(rawScans, solverFacelet);
-  if (displayMatchesRawScans(solverFacelet, inferred, rawScans)) {
-    return inferred;
   }
 
   if (
     workerOrientations &&
     hasCompleteOrientations(workerOrientations) &&
-    displayMatchesRawScans(solverFacelet, workerOrientations, rawScans)
+    displayMatchesRawScans(solverFacelet, workerOrientations, scanLayout)
   ) {
     return workerOrientations;
   }
 
-  return inferred;
+  return inferScanOrientationIndices(scanLayout, solverFacelet);
 }
 
 /** Map solver facelet stickers back to the scanned per-face grid layout. */

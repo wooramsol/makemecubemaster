@@ -775,8 +775,8 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         if (!solveTriggeredRef.current) {
           solveTriggeredRef.current = true;
           const snapshotFaces = canonicalizeScannedFaces(cloneFaceColorsMap(snapshot.faces));
-          const scannedRecord = scannedFacesForDisplay(snapshot.faces);
           const reconciledFaces = reconcileLiveScanFaces(snapshotFaces);
+          const scannedRecord = scannedFacesFromMap(facesForDisplay(reconciledFaces));
 
           try {
             const solveMap = new Map<FaceId, StickerColor[]>();
@@ -808,17 +808,13 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
 
             const facelet = buildFaceletFromMap(solveMap);
             const pose = lastPoseRef.current;
-            const rawScanMap = new Map(
-              [...facesForDisplay(snapshot.faces)].map(([faceId, colors]) => [
-                faceId,
-                [...toStickerColors(colors)] as StickerColor[],
-              ]),
-            );
-            const solveCaptures = FACELET_ORDER.map((faceId) => [...rawScanMap.get(faceId)!]);
+            const solveCaptures = FACELET_ORDER.map((faceId) => [...solveMap.get(faceId)!]);
             solveInputFacesRef.current = new Map(
               [...solveMap.entries()].map(([faceId, colors]) => [faceId, [...colors]]),
             );
-            scanLayoutFacesRef.current = rawScanMap;
+            scanLayoutFacesRef.current = new Map(
+              [...solveMap.entries()].map(([faceId, colors]) => [faceId, [...colors]]),
+            );
             scanFaceOrientationsRef.current = {};
             setState((s) => ({
               ...s,
@@ -829,7 +825,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
               currentPose: pose,
               scanFaceOrientations: {},
             }));
-            queueMicrotask(() => requestSolve(facelet, pose, solveMap, rawScanMap, solveCaptures));
+            queueMicrotask(() => requestSolve(facelet, pose, solveMap, solveMap, solveCaptures));
           } catch (error) {
             setState((s) => ({
               ...s,
