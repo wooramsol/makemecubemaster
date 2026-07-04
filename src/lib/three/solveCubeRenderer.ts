@@ -239,7 +239,15 @@ export class SolveCubeRenderer {
   cancelAnimations(): void {
     cancelAnimationFrame(this.animRafId);
     this.animRafId = 0;
+    if (!this.animating) return;
     this.animating = false;
+    // Layer-turn animations reparent cubies into a pivot — rebuild from facelet if cancelled.
+    for (const child of [...this.cubeRoot.children]) {
+      this.cubeRoot.remove(child);
+    }
+    this.cubies = [];
+    this.rebuildCubies();
+    this.renderFrame();
   }
 
   private rebuildCubies(): void {

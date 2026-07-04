@@ -93,9 +93,7 @@ export function SolvingCubeGuide({
 
     const showMoveGuide = async (move: Move | null) => {
       if (rendererRef.current !== renderer) return;
-      if (renderer.getFacelet() !== facelet) {
-        renderer.setFacelet(facelet);
-      }
+      renderer.setFacelet(facelet);
       if (move) {
         renderer.setMoveArrow(move, wrong);
         await renderer.animateOrientForMove(move);
@@ -125,26 +123,8 @@ export function SolvingCubeGuide({
       return;
     }
 
-    if (delta < 0 && -delta <= 2) {
-      const undone = moves.slice(currentIndex, prevIndex).reverse();
-      queueRef.current = queueRef.current.then(async () => {
-        if (rendererRef.current !== renderer) return;
-        if (currentMove) {
-          renderer.setMoveArrow(currentMove, wrong);
-        }
-        for (const move of undone) {
-          await renderer.animateMove(inverseMove(move));
-        }
-        if (renderer.getFacelet() !== facelet) {
-          renderer.setFacelet(facelet);
-        }
-        if (currentMove) {
-          await renderer.animateOrientForMove(currentMove);
-        } else {
-          renderer.setMoveArrow(null);
-        }
-        renderer.renderFrame();
-      });
+    if (delta < 0) {
+      queueRef.current = queueRef.current.then(() => showMoveGuide(currentMove));
       return;
     }
 
