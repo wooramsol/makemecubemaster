@@ -42,7 +42,6 @@ export function ScannedFacesBar({
             faceId={faceId}
             colors={scannedFaces[faceId] ?? null}
             centerColor={scannedFaces[faceId] ? undefined : getFaceCenterColor(faceId)}
-            label={FACE_COLOR_NAME[faceId]}
             empty={!scannedFaces[faceId]}
             onClick={onRescanFace}
             selected={rescanTargetFace === faceId}

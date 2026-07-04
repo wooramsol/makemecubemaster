@@ -418,16 +418,10 @@ body,
   border-radius: 6px;
 }
 
-.face-grid-mini--next .face-grid-mini-label {
-  color: #93c5fd;
-  font-weight: 700;
-}
-
 .face-grid-mini {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
   border: none;
   padding: 2px;
   margin: 0;
@@ -503,19 +497,6 @@ body,
 .face-grid-mini-cell--placeholder {
   background: rgba(255, 255, 255, 0.16);
   border-color: rgba(255, 255, 255, 0.22);
-}
-
-.face-grid-mini-label {
-  font-size: 9px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
-  font-variant-numeric: tabular-nums;
-  text-transform: lowercase;
-  letter-spacing: -0.01em;
-  max-width: 38px;
-  text-align: center;
-  line-height: 1.1;
-  word-break: break-word;
 }
 
 .primary-button {

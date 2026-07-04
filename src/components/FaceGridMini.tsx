@@ -1,11 +1,11 @@
 import type { FaceId, ReadColor, StickerColor } from '../types';
+import { FACE_COLOR_NAME } from '../lib/cube/colors';
 import { COLOR_HEX } from '../lib/vision/colorReference';
 import { FaceColorGrid } from './FaceColorGrid';
 
 interface FaceGridMiniProps {
   faceId: FaceId;
   colors: ReadColor[] | null;
-  label: string;
   centerColor?: StickerColor;
   empty?: boolean;
   onClick?: (faceId: FaceId) => void;
@@ -17,7 +17,6 @@ interface FaceGridMiniProps {
 export function FaceGridMini({
   faceId,
   colors,
-  label,
   centerColor,
   empty = false,
   onClick,
@@ -39,32 +38,27 @@ export function FaceGridMini({
     .filter(Boolean)
     .join(' ');
 
-  const content = (
-    <>
-      {hasColors ? (
-        <FaceColorGrid colors={colors} variant="mini" orientation="real" />
-      ) : (
-        <div className="face-color-grid face-color-grid--mini face-color-grid--placeholder">
-          {Array.from({ length: 9 }, (_, i) => {
-            const isCenter = i === 4 && centerColor;
-            return (
-              <span
-                key={i}
-                className={[
-                  'face-grid-mini-cell',
-                  'face-grid-mini-cell--placeholder',
-                  isCenter ? 'face-grid-mini-cell--guide-center' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                style={isCenter ? { background: COLOR_HEX[centerColor] } : undefined}
-              />
-            );
-          })}
-        </div>
-      )}
-      <span className="face-grid-mini-label">{label}</span>
-    </>
+  const content = hasColors ? (
+    <FaceColorGrid colors={colors} variant="mini" orientation="real" />
+  ) : (
+    <div className="face-color-grid face-color-grid--mini face-color-grid--placeholder">
+      {Array.from({ length: 9 }, (_, i) => {
+        const isCenter = i === 4 && centerColor;
+        return (
+          <span
+            key={i}
+            className={[
+              'face-grid-mini-cell',
+              'face-grid-mini-cell--placeholder',
+              isCenter ? 'face-grid-mini-cell--guide-center' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            style={isCenter ? { background: COLOR_HEX[centerColor] } : undefined}
+          />
+        );
+      })}
+    </div>
   );
 
   if (isInteractive) {
@@ -74,7 +68,7 @@ export function FaceGridMini({
         className={className}
         data-face={faceId}
         onClick={() => onClick?.(faceId)}
-        aria-label={`Re-scan ${label} face`}
+        aria-label={`Re-scan ${FACE_COLOR_NAME[faceId]} face`}
         aria-pressed={selected}
       >
         {content}
@@ -83,7 +77,7 @@ export function FaceGridMini({
   }
 
   return (
-    <div className={className} data-face={faceId}>
+    <div className={className} data-face={faceId} aria-label={FACE_COLOR_NAME[faceId]}>
       {content}
     </div>
   );
