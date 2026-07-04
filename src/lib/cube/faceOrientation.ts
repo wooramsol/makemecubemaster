@@ -1,4 +1,5 @@
 import type { FaceId, StickerColor } from '../../types';
+import { rawEdgeAgreementScore } from './faceAdjacency';
 import { buildFaceletFromMap, faceletToFaceMap } from './state';
 import { isFaceletColorBalanced } from './faceletValidate';
 import { isFaceletStructurallyValid } from './faceletStructure';
@@ -17,6 +18,8 @@ const FACE_CENTER: Record<FaceId, StickerColor> = {
 export interface FindSolvableOptions {
   /** Stop searching after this timestamp (Date.now() + ms). */
   deadlineMs?: number;
+  /** Unmodified scan grids — used for cross-face edge scoring and layout match. */
+  rawFaces?: Map<FaceId, StickerColor[]>;
   /**
    * @deprecated Use default scan-match scoring instead.
    * When true, skips the raw capture if another orientation is also solvable.
@@ -140,6 +143,7 @@ export function findSolvableFacelet(
 ): string | null {
   const deadline =
     options.deadlineMs !== undefined ? Date.now() + options.deadlineMs : undefined;
+  const scoreFaces = options.rawFaces ?? faces;
 
   const orientationsByFace = FACE_ORDER.map((faceId) => {
     const colors = faces.get(faceId);
@@ -151,11 +155,14 @@ export function findSolvableFacelet(
 
   const indices = [0, 0, 0, 0, 0, 0];
   let bestFacelet: string | null = null;
+  let bestEdgeScore = -1;
   let bestScore = -1;
   let bestCost = Number.POSITIVE_INFINITY;
 
   for (;;) {
     if (isPastDeadline(deadline)) break;
+
+    const edgeScore = rawEdgeAgreementScore(scoreFaces, indices);
 
     const trial = new Map<FaceId, StickerColor[]>();
     for (let i = 0; i < FACE_ORDER.length; i++) {
@@ -164,14 +171,20 @@ export function findSolvableFacelet(
 
     const facelet = buildFaceletFromMap(trial);
     if (
+      edgeScore >= bestEdgeScore &&
       isFaceletColorBalanced(facelet) &&
       isFaceletStructurallyValid(facelet) &&
       isSolvableFacelet(facelet)
     ) {
-      const score = scanLayoutMatchScore(faces, trial);
+      const score = scanLayoutMatchScore(scoreFaces, trial);
       const cost = orientationIndexCost(indices);
-      if (score > bestScore || (score === bestScore && cost < bestCost)) {
+      const better =
+        edgeScore > bestEdgeScore ||
+        (edgeScore === bestEdgeScore &&
+          (score > bestScore || (score === bestScore && cost < bestCost)));
+      if (better) {
         bestFacelet = facelet;
+        bestEdgeScore = edgeScore;
         bestScore = score;
         bestCost = cost;
       }
@@ -255,6 +268,7 @@ export function findSolvableCubeFromCaptures(
 
     const facelet = findSolvableFacelet(trial, isSolvableFacelet, {
       deadlineMs: remaining,
+      rawFaces: trial,
     });
 
     if (!facelet) continue;

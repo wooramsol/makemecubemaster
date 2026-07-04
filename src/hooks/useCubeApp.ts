@@ -221,6 +221,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       facelet: string,
       pose: CubePose,
       scannedFaces: Map<FaceId, StickerColor[]>,
+      rawScannedFaces: Map<FaceId, StickerColor[]>,
       captures: StickerColor[][],
     ) => {
       const worker = solverWorker.current;
@@ -239,6 +240,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         type: 'solve',
         facelet,
         scannedFaces: Object.fromEntries(scannedFaces) as Record<FaceId, StickerColor[]>,
+        rawScannedFaces: Object.fromEntries(rawScannedFaces) as Record<FaceId, StickerColor[]>,
         captures,
         id,
       });
@@ -778,16 +780,17 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
 
             const facelet = buildFaceletFromMap(solveMap);
             const pose = lastPoseRef.current;
-            const solveCaptures = FACELET_ORDER.map((faceId) => [...solveMap.get(faceId)!]);
-            solveInputFacesRef.current = new Map(
-              [...solveMap.entries()].map(([faceId, colors]) => [faceId, [...colors]]),
-            );
-            scanLayoutFacesRef.current = new Map(
+            const rawScanMap = new Map(
               [...facesForDisplay(snapshot.faces)].map(([faceId, colors]) => [
                 faceId,
                 [...toStickerColors(colors)] as StickerColor[],
               ]),
             );
+            const solveCaptures = FACELET_ORDER.map((faceId) => [...rawScanMap.get(faceId)!]);
+            solveInputFacesRef.current = new Map(
+              [...solveMap.entries()].map(([faceId, colors]) => [faceId, [...colors]]),
+            );
+            scanLayoutFacesRef.current = rawScanMap;
             setState((s) => ({
               ...s,
               phase: 'computing',
@@ -796,7 +799,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
               liveScanProgress: 1,
               currentPose: pose,
             }));
-            queueMicrotask(() => requestSolve(facelet, pose, solveMap, solveCaptures));
+            queueMicrotask(() => requestSolve(facelet, pose, solveMap, rawScanMap, solveCaptures));
           } catch (error) {
             setState((s) => ({
               ...s,

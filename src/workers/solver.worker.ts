@@ -78,6 +78,7 @@ self.onmessage = (event: MessageEvent<SolverMessage>) => {
         const facelet = resolveFaceletForSolve(
           msg.scannedFaces,
           msg.captures,
+          msg.rawScannedFaces,
           RESOLVE_BUDGET_MS,
         );
         if (!facelet) {

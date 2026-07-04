@@ -41,13 +41,16 @@ function remainingMs(deadline: number): number {
 export function resolveFaceletForSolve(
   scannedFaces: Record<FaceId, StickerColor[]> | Map<FaceId, StickerColor[]>,
   captures: StickerColor[][],
+  rawFaces?: Record<FaceId, StickerColor[]> | Map<FaceId, StickerColor[]>,
   budgetMs = RESOLVE_BUDGET_MS,
 ): string | null {
   const deadline = Date.now() + budgetMs;
   const faces = facesFromRecord(scannedFaces);
+  const raw = rawFaces ? facesFromRecord(rawFaces) : faces;
 
   const resolved = findSolvableFacelet(faces, isSolvableFacelet, {
     deadlineMs: remainingMs(deadline),
+    rawFaces: raw,
   });
   if (resolved) return resolved;
 

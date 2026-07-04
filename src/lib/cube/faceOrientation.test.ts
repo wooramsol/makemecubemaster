@@ -77,4 +77,16 @@ describe('findSolvableFacelet orientation correction', () => {
     expect(oriented).toBe(canonical);
     expect(scanLayoutMatchScore(faces, faceletToFaceMap(oriented!))).toBe(54);
   });
+
+  it('prefers cross-face edge agreement over a wrong global rotation', () => {
+    const canonical = Cube.random().asString();
+    const canonicalMap = faceletToFaceMap(canonical);
+    const scanned = new Map(canonicalMap);
+    scanned.set('F', rotateFaceClockwise([...canonicalMap.get('F')!]));
+
+    const oriented = findSolvableFacelet(scanned, isSolvableFacelet, {
+      rawFaces: scanned,
+    });
+    expect(oriented).toBe(canonical);
+  });
 });
