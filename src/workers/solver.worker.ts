@@ -99,7 +99,13 @@ self.onmessage = (event: MessageEvent<SolverMessage>) => {
 
         const algorithm = await solveFaceletInChildWorker(resolved.facelet, SOLVE_PROBE_TIMEOUT_MS);
         const moves = parseMoves(algorithm);
-        self.postMessage({ type: 'solution', moves, facelet: resolved.facelet, id: msg.id } satisfies SolverResponse);
+        self.postMessage({
+          type: 'solution',
+          moves,
+          facelet: resolved.facelet,
+          orientationIndices: resolved.rotationIndices,
+          id: msg.id,
+        } satisfies SolverResponse);
       } catch (error) {
         self.postMessage({
           type: 'error',

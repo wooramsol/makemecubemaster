@@ -38,6 +38,7 @@ import {
 } from '../lib/cube/solvingStepPolicy';
 import { detectWrongMoveFromColors } from '../lib/cube/detectWrongMove';
 import { createSolverWorker, type SolverResponse } from '../lib/cube/solverClient';
+import { inferScanOrientationIndices } from '../lib/cube/scanDisplayLayout';
 import { emptyColorCounts, getCalibrationFeedback, isColorsReadable } from '../lib/vision/colorClassifier';
 import { formatColourMismatchError, formatArrangementFailureError, isCubeColorBalanced, hasUncertainCells, reconcileLiveScanFaces, solveMapFromScannedRecord } from '../lib/vision/cubeColorReconcile';
 import {
@@ -154,6 +155,26 @@ const initialState: CubeAppState = {
   solutionSessionKey: '',
 };
 
+function hasCompleteOrientations(
+  orientations: Partial<Record<FaceId, number>>,
+): orientations is Record<FaceId, number> {
+  return FACELET_ORDER.every((faceId) => orientations[faceId] !== undefined);
+}
+
+function resolveScanFaceOrientations(
+  facelet: string,
+  fromWorker: Record<FaceId, number> | undefined,
+  cached: Partial<Record<FaceId, number>>,
+  rawScanMap: Map<FaceId, StickerColor[]>,
+): Record<FaceId, number> {
+  if (fromWorker && hasCompleteOrientations(fromWorker)) return fromWorker;
+  if (hasCompleteOrientations(cached)) return cached;
+  if (rawScanMap.size === 6 && facelet.length === 54) {
+    return inferScanOrientationIndices(rawScanMap, facelet);
+  }
+  return fromWorker ?? (cached as Record<FaceId, number>);
+}
+
 export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
   const [state, setState] = useState<CubeAppState>(initialState);
   const frameProcessor = useRef<FrameProcessor | null>(null);
@@ -162,6 +183,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
   const faceletRef = useRef<string>('');
   const solveInputFacesRef = useRef<Map<FaceId, StickerColor[]>>(new Map());
   const scanLayoutFacesRef = useRef<Map<FaceId, StickerColor[]>>(new Map());
+  const scanFaceOrientationsRef = useRef<Partial<Record<FaceId, number>>>({});
   const rafRef = useRef<number>(0);
   const requestId = useRef(0);
   const phaseRef = useRef<AppPhase>('loading');
@@ -464,6 +486,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         } else if (msg.type === 'resolved') {
           if (msg.id !== requestId.current) return;
           faceletRef.current = msg.facelet;
+          scanFaceOrientationsRef.current = msg.orientationIndices;
           setState((s) => ({
             ...s,
             scanFaceOrientations: msg.orientationIndices,
@@ -472,6 +495,13 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
           if (msg.id !== requestId.current) return;
           clearSolveTimeout();
           faceletRef.current = msg.facelet;
+          const orientations = resolveScanFaceOrientations(
+            msg.facelet,
+            msg.orientationIndices,
+            scanFaceOrientationsRef.current,
+            scanLayoutFacesRef.current,
+          );
+          scanFaceOrientationsRef.current = orientations;
           solutionRef.current = { moves: msg.moves, currentIndex: 0 };
           solvingStartMs.current = Date.now();
           stepReadyMs.current = Date.now();
@@ -482,6 +512,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
             detectionFeedback: initialFeedback,
             solvingFeedback: initialSolvingFeedback,
             solvingFacelet: msg.facelet,
+            scanFaceOrientations: orientations,
             solutionSessionKey: `${msg.facelet}:${msg.moves.join(' ')}`,
             currentPose: lastPoseRef.current ?? s.currentPose,
           }));
@@ -619,6 +650,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       faceletRef.current = '';
       solveInputFacesRef.current = new Map();
       scanLayoutFacesRef.current = new Map();
+      scanFaceOrientationsRef.current = {};
       frameProcessor.current?.setSolvingScanMode(false);
       frameProcessor.current?.disableTracking();
       expectedMoveRef.current = null;
@@ -641,6 +673,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     faceletRef.current = '';
     solveInputFacesRef.current = new Map();
     scanLayoutFacesRef.current = new Map();
+    scanFaceOrientationsRef.current = {};
     frameProcessor.current?.setSolvingScanMode(false);
     frameProcessor.current?.disableTracking();
     expectedMoveRef.current = null;
@@ -789,6 +822,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
               [...solveMap.entries()].map(([faceId, colors]) => [faceId, [...colors]]),
             );
             scanLayoutFacesRef.current = rawScanMap;
+            scanFaceOrientationsRef.current = {};
             setState((s) => ({
               ...s,
               phase: 'computing',
@@ -796,6 +830,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
               scannedFaceColors: scannedRecord,
               liveScanProgress: 1,
               currentPose: pose,
+              scanFaceOrientations: {},
             }));
             queueMicrotask(() => requestSolve(facelet, pose, solveMap, rawScanMap, solveCaptures));
           } catch (error) {
