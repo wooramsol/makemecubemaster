@@ -1,8 +1,6 @@
 import type { FaceId, StickerColor } from '../../types';
-import { rawEdgeAgreementScore } from './faceAdjacency';
+import { enumerateScanOrientations, applyRotationIndices } from './scanOrientationSearch';
 import { buildFaceletFromMap, faceletToFaceMap } from './state';
-import { isFaceletColorBalanced } from './faceletValidate';
-import { isFaceletStructurallyValid } from './faceletStructure';
 
 const FACE_ORDER: FaceId[] = ['U', 'R', 'F', 'D', 'L', 'B'];
 
@@ -75,10 +73,6 @@ function orientationsFor(colors: StickerColor[]): StickerColor[][] {
   return orientations;
 }
 
-function isPastDeadline(deadline: number | undefined): boolean {
-  return deadline !== undefined && Date.now() >= deadline;
-}
-
 function faceStickerMatch(a: StickerColor[], b: StickerColor[]): number {
   let matches = 0;
   for (let i = 0; i < 9; i++) {
@@ -145,21 +139,9 @@ export function faceOrientationIndexCost(index: number): number {
   return index % 4;
 }
 
-function orientationIndexCost(indices: number[]): number {
-  return indices.reduce((sum, index) => sum + faceOrientationIndexCost(index), 0);
-}
-
 export interface SolvableFaceletResult {
   facelet: string;
   rotationIndices: Record<FaceId, number>;
-}
-
-function indicesToRecord(indices: readonly number[]): Record<FaceId, number> {
-  const record = {} as Record<FaceId, number>;
-  for (let i = 0; i < FACE_ORDER.length; i++) {
-    record[FACE_ORDER[i]!] = indices[i]!;
-  }
-  return record;
 }
 
 /**
@@ -172,69 +154,27 @@ export function findSolvableFacelet(
   isSolvableFacelet: (facelet: string) => boolean,
   options: FindSolvableOptions = {},
 ): SolvableFaceletResult | null {
+  const scoreFaces = options.rawFaces ?? faces;
   const deadline =
     options.deadlineMs !== undefined ? Date.now() + options.deadlineMs : undefined;
-  const scoreFaces = options.rawFaces ?? faces;
 
-  const orientationsByFace = FACE_ORDER.map((faceId) => {
-    const colors = faces.get(faceId);
-    if (!colors || colors.length !== 9) {
-      throw new Error(`Missing face data for ${faceId}`);
-    }
-    return orientationsFor(colors);
-  });
+  let result =
+    enumerateScanOrientations(scoreFaces, isSolvableFacelet, {
+      deadlineMs: deadline,
+      requirePerfectAdjacency: true,
+    }) ??
+    enumerateScanOrientations(scoreFaces, isSolvableFacelet, {
+      deadlineMs: deadline,
+      requirePerfectAdjacency: false,
+    });
 
-  const indices = [0, 0, 0, 0, 0, 0];
-  let bestFacelet: string | null = null;
-  let bestIndices = [...indices];
-  let bestEdgeScore = -1;
-  let bestScore = -1;
-  let bestCost = Number.POSITIVE_INFINITY;
+  if (!result) return null;
+  if (scoreFaces === faces) return result;
 
-  for (;;) {
-    if (isPastDeadline(deadline)) break;
-
-    const edgeScore = rawEdgeAgreementScore(scoreFaces, indices);
-
-    const trial = new Map<FaceId, StickerColor[]>();
-    for (let i = 0; i < FACE_ORDER.length; i++) {
-      trial.set(FACE_ORDER[i]!, orientationsByFace[i]![indices[i]!]!);
-    }
-
-    const facelet = buildFaceletFromMap(trial);
-    if (
-      edgeScore >= bestEdgeScore &&
-      isFaceletColorBalanced(facelet) &&
-      isFaceletStructurallyValid(facelet) &&
-      isSolvableFacelet(facelet)
-    ) {
-      const score = orientedLayoutMatchScore(scoreFaces, trial, indices);
-      const cost = orientationIndexCost(indices);
-      const better =
-        edgeScore > bestEdgeScore ||
-        (edgeScore === bestEdgeScore &&
-          (score > bestScore || (score === bestScore && cost < bestCost)));
-      if (better) {
-        bestFacelet = facelet;
-        bestIndices = [...indices];
-        bestEdgeScore = edgeScore;
-        bestScore = score;
-        bestCost = cost;
-      }
-    }
-
-    let digit = 0;
-    while (digit < FACE_ORDER.length) {
-      indices[digit]! += 1;
-      if (indices[digit]! < orientationsByFace[digit]!.length) break;
-      indices[digit] = 0;
-      digit += 1;
-    }
-    if (digit >= FACE_ORDER.length) break;
-  }
-
-  if (!bestFacelet) return null;
-  return { facelet: bestFacelet, rotationIndices: indicesToRecord(bestIndices) };
+  const reconciledOriented = applyRotationIndices(faces, result.rotationIndices);
+  const facelet = buildFaceletFromMap(reconciledOriented);
+  if (!isSolvableFacelet(facelet)) return null;
+  return { facelet, rotationIndices: result.rotationIndices };
 }
 
 function permutations(items: FaceId[]): FaceId[][] {

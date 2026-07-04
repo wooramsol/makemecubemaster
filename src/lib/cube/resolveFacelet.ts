@@ -1,12 +1,14 @@
 import Cube from 'cubejs';
-import {
-  findSolvableCubeFromCaptures,
-  findSolvableFacelet,
-} from './faceOrientation';
+import { findSolvableCubeFromCaptures } from './faceOrientation';
 import { isFaceletStructurallyValid } from './faceletStructure';
 import { isFaceletColorBalanced } from './faceletValidate';
 import { isCubePhysicallySolvable } from './solvability';
+import {
+  applyRotationIndices,
+  enumerateScanOrientations,
+} from './scanOrientationSearch';
 import type { FaceId, StickerColor } from '../../types';
+import { buildFaceletFromMap } from './state';
 
 const RESOLVE_BUDGET_MS = 12_000;
 
@@ -39,9 +41,14 @@ function remainingMs(deadline: number): number {
   return Math.max(0, deadline - Date.now());
 }
 
+function isStructurallyValidFacelet(facelet: string): boolean {
+  return isFaceletColorBalanced(facelet) && isFaceletStructurallyValid(facelet);
+}
+
 /**
  * Align per-face scan grids to a solvable Singmaster facelet.
- * Tries per-face rotations only, then capture reassignment as a fallback.
+ * Exhaustively searches 4⁶ rotations on raw scans, then applies the same
+ * rotation to reconciled colours for the solver.
  */
 export function resolveFaceletForSolve(
   scannedFaces: Record<FaceId, StickerColor[]> | Map<FaceId, StickerColor[]>,
@@ -50,19 +57,45 @@ export function resolveFaceletForSolve(
   budgetMs = RESOLVE_BUDGET_MS,
 ): ResolvedFacelet | null {
   const deadline = Date.now() + budgetMs;
-  const faces = facesFromRecord(scannedFaces);
-  const raw = rawFaces ? facesFromRecord(rawFaces) : faces;
+  const reconciled = facesFromRecord(scannedFaces);
+  const raw = rawFaces ? facesFromRecord(rawFaces) : reconciled;
 
-  const resolved = findSolvableFacelet(faces, isSolvableFacelet, {
+  const tryApply = (rotationIndices: Record<FaceId, number>): ResolvedFacelet | null => {
+    const solverFacelet = buildFaceletFromMap(applyRotationIndices(reconciled, rotationIndices));
+    if (!isSolvableFacelet(solverFacelet)) return null;
+    return { facelet: solverFacelet, rotationIndices };
+  };
+
+  const structural = enumerateScanOrientations(raw, isStructurallyValidFacelet, {
     deadlineMs: remainingMs(deadline),
-    rawFaces: raw,
+    requirePerfectAdjacency: true,
   });
-  if (resolved) return resolved;
+  if (structural) {
+    const solved = tryApply(structural.rotationIndices);
+    if (solved) return solved;
+  }
 
-  const fallback = findSolvableCubeFromCaptures(
+  const rawSolvable = enumerateScanOrientations(raw, isSolvableFacelet, {
+    deadlineMs: remainingMs(deadline),
+    requirePerfectAdjacency: true,
+  });
+  if (rawSolvable) {
+    const solved = tryApply(rawSolvable.rotationIndices);
+    if (solved) return solved;
+  }
+
+  const relaxed = enumerateScanOrientations(raw, isSolvableFacelet, {
+    deadlineMs: remainingMs(deadline),
+    requirePerfectAdjacency: false,
+  });
+  if (relaxed) {
+    const solved = tryApply(relaxed.rotationIndices);
+    if (solved) return solved;
+  }
+
+  return findSolvableCubeFromCaptures(
     captures,
     isSolvableFacelet,
     Math.min(3_000, remainingMs(deadline)),
   );
-  return fallback;
 }

@@ -1,11 +1,6 @@
 import type { FaceId, StickerColor } from '../../types';
-import { rawEdgeAgreementScore } from './faceAdjacency';
-import {
-  faceOrientationAtIndex,
-  faceOrientationIndexCost,
-  inverseFaceOrientationIndex,
-  orientedLayoutMatchScore,
-} from './faceOrientation';
+import { faceOrientationAtIndex, inverseFaceOrientationIndex } from './faceOrientation';
+import { inferOrientationIndicesFromScans } from './scanOrientationSearch';
 import { buildFaceletFromMap, faceletToFaceMap, FACELET_ORDER } from './state';
 
 /** Apply one of four scan-orientation variants (90° rotations only). */
@@ -18,50 +13,12 @@ export function inverseOrientationIndex(forwardIndex: number): number {
   return inverseFaceOrientationIndex(forwardIndex);
 }
 
-/**
- * Jointly infer per-face rotation indices that map raw scans to the solver facelet.
- * Considers all six faces together (edge agreement + sticker match), not per-face.
- */
+/** Joint 4⁶ search: map raw scan grids onto the solver facelet. */
 export function inferScanOrientationIndices(
   scannedFaces: Map<FaceId, StickerColor[]>,
   solverFacelet: string,
 ): Record<FaceId, number> {
-  const canonical = faceletToFaceMap(solverFacelet);
-  const indices = [0, 0, 0, 0, 0, 0];
-  let bestEdge = -1;
-  let bestScore = -1;
-  let bestCost = Number.POSITIVE_INFINITY;
-  const best = {} as Record<FaceId, number>;
-
-  for (;;) {
-    const edgeScore = rawEdgeAgreementScore(scannedFaces, indices);
-    const score = orientedLayoutMatchScore(scannedFaces, canonical, indices);
-    const cost = indices.reduce((sum, index) => sum + faceOrientationIndexCost(index), 0);
-    const better =
-      edgeScore > bestEdge ||
-      (edgeScore === bestEdge &&
-        (score > bestScore || (score === bestScore && cost < bestCost)));
-
-    if (better) {
-      bestEdge = edgeScore;
-      bestScore = score;
-      bestCost = cost;
-      for (let i = 0; i < FACELET_ORDER.length; i++) {
-        best[FACELET_ORDER[i]!] = indices[i]!;
-      }
-    }
-
-    let digit = 0;
-    while (digit < FACELET_ORDER.length) {
-      indices[digit]! += 1;
-      if (indices[digit]! < 4) break;
-      indices[digit] = 0;
-      digit += 1;
-    }
-    if (digit >= FACELET_ORDER.length) break;
-  }
-
-  return best;
+  return inferOrientationIndicesFromScans(scannedFaces, solverFacelet);
 }
 
 /** Map solver facelet stickers back to the scanned per-face grid layout. */
