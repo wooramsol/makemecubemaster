@@ -109,7 +109,6 @@ export default function App() {
   const showScannedFaces =
     state.phase === 'liveScan' ||
     state.phase === 'computing' ||
-    state.phase === 'solving' ||
     (hasError && Object.keys(state.scannedFaceColors).length > 0);
 
   const overlayWidth = cameraBox.width || viewportSize.width;
