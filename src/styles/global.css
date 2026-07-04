@@ -1703,8 +1703,6 @@ body,
   display: block;
   width: 100%;
   height: 100%;
-  /* Match front-camera selfie preview (horizontal mirror) */
-  transform: scaleX(-1);
 }
 
 .selfie-cube-guide-canvas {

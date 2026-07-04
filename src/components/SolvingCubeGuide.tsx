@@ -23,9 +23,8 @@ function faceletBeforeMoves(facelet: string, completed: Move[]): string {
 }
 
 /**
- * Solid 3D cube guide for the solving phase. Mirrors the selfie preview
- * (CSS scaleX(-1)) and only advances when a physical move is recognized:
- * the completed move animates, then the next rotation arrow appears.
+ * Solid 3D cube guide for the solving phase. Face stickers use the same
+ * per-face grid layout as the scan palette (raw capture orientation).
  */
 export function SolvingCubeGuide({
   facelet,

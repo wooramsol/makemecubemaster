@@ -15,6 +15,7 @@ import { useCubeApp } from './hooks/useCubeApp';
 import { useWebcam } from './hooks/useWebcam';
 import { COLOR_HEX, COLOR_LEARN_ORDER, hasPersistedColorCalibration } from './lib/vision/colorReference';
 import { faceletToFaceMap } from './lib/cube/state';
+import { faceletInScanLayout } from './lib/cube/scanDisplayLayout';
 import type { FaceId, StickerColor } from './types';
 import './styles/global.css';
 
@@ -114,16 +115,21 @@ export default function App() {
   const overlayWidth = cameraBox.width || viewportSize.width;
   const overlayHeight = cameraBox.height || viewportSize.height;
 
+  const solvingDisplayFacelet = useMemo(() => {
+    if (!state.solvingFacelet) return '';
+    return faceletInScanLayout(state.solvingFacelet, state.scanFaceOrientations);
+  }, [state.solvingFacelet, state.scanFaceOrientations]);
+
   const solvingFaceColors = useMemo<Partial<Record<FaceId, StickerColor[]>>>(() => {
-    if (!state.solvingFacelet) return {};
+    if (!solvingDisplayFacelet) return {};
     try {
-      return Object.fromEntries(faceletToFaceMap(state.solvingFacelet)) as Partial<
+      return Object.fromEntries(faceletToFaceMap(solvingDisplayFacelet)) as Partial<
         Record<FaceId, StickerColor[]>
       >;
     } catch {
       return {};
     }
-  }, [state.solvingFacelet]);
+  }, [solvingDisplayFacelet]);
 
   const canRescanFromPalette = Object.keys(state.scannedFaceColors).length > 0;
 
@@ -219,7 +225,7 @@ export default function App() {
               <SolvingMoveHint
                 visible
                 move={currentMove}
-                facelet={state.solvingFacelet}
+                facelet={solvingDisplayFacelet}
                 moves={state.solution?.moves ?? []}
                 currentIndex={state.solution?.currentIndex ?? 0}
                 wrongMove={state.solvingFeedback.wrongMove}

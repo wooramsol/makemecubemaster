@@ -12,7 +12,8 @@ import type {
   SolvingFeedback,
   StickerColor,
 } from '../types';
-import { buildFaceletFromMap, faceletToFaceMap, FACELET_ORDER } from '../lib/cube/state';
+import { buildFaceletFromMap, FACELET_ORDER } from '../lib/cube/state';
+import { inferScanOrientationIndices } from '../lib/cube/scanDisplayLayout';
 import { moveFace, inverseMove } from '../lib/cube/moves';
 import { getMoveHoldFace, isHoldFaceAligned } from '../lib/cube/moveGuidanceView';
 import {
@@ -70,10 +71,6 @@ function scannedFacesForDisplay(
   return scannedFacesFromMap(facesForDisplay(faces));
 }
 
-function scannedRecordFromFacelet(facelet: string): Partial<Record<FaceId, ReadColor[]>> {
-  return scannedFacesFromMap(faceletToFaceMap(facelet));
-}
-
 export interface CubeAppState {
   phase: AppPhase;
   error: string | null;
@@ -95,6 +92,8 @@ export interface CubeAppState {
   lastCapturedFace: FaceId | null;
   solvingFeedback: SolvingFeedback;
   solvingFacelet: string;
+  /** Per-face orientation used by the solver vs raw scan grids (for guide display). */
+  scanFaceOrientations: Partial<Record<FaceId, number>>;
   /** Stable id for a solve run; used to reset auto-play only on new sessions. */
   solutionSessionKey: string;
 }
@@ -152,6 +151,7 @@ const initialState: CubeAppState = {
   lastCapturedFace: null,
   solvingFeedback: initialSolvingFeedback,
   solvingFacelet: '',
+  scanFaceOrientations: {},
   solutionSessionKey: '',
 };
 
@@ -161,6 +161,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
   const solverWorker = useRef<Worker | null>(null);
   const liveAccumulator = useRef(new LiveFaceAccumulator());
   const faceletRef = useRef<string>('');
+  const solveInputFacesRef = useRef<Map<FaceId, StickerColor[]>>(new Map());
   const rafRef = useRef<number>(0);
   const requestId = useRef(0);
   const phaseRef = useRef<AppPhase>('loading');
@@ -461,9 +462,10 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         } else if (msg.type === 'resolved') {
           if (msg.id !== requestId.current) return;
           faceletRef.current = msg.facelet;
+          const orientations = inferScanOrientationIndices(solveInputFacesRef.current, msg.facelet);
           setState((s) => ({
             ...s,
-            scannedFaceColors: scannedRecordFromFacelet(msg.facelet),
+            scanFaceOrientations: orientations,
           }));
         } else if (msg.type === 'solution') {
           if (msg.id !== requestId.current) return;
@@ -614,6 +616,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       if (!loadPersistedColorReferences()) return;
       solveTriggeredRef.current = false;
       faceletRef.current = '';
+      solveInputFacesRef.current = new Map();
       frameProcessor.current?.setSolvingScanMode(false);
       frameProcessor.current?.disableTracking();
       expectedMoveRef.current = null;
@@ -626,6 +629,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         solution: null,
         solvingFeedback: initialSolvingFeedback,
         solvingFacelet: '',
+        scanFaceOrientations: {},
         solutionSessionKey: '',
       }));
       return;
@@ -633,6 +637,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
 
     solveTriggeredRef.current = false;
     faceletRef.current = '';
+    solveInputFacesRef.current = new Map();
     frameProcessor.current?.setSolvingScanMode(false);
     frameProcessor.current?.disableTracking();
     expectedMoveRef.current = null;
@@ -643,6 +648,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       solution: null,
       solvingFeedback: initialSolvingFeedback,
       solvingFacelet: '',
+      scanFaceOrientations: {},
       solutionSessionKey: '',
     }));
   }, [enterScanReady]);
@@ -770,19 +776,14 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
             const facelet = buildFaceletFromMap(solveMap);
             const pose = lastPoseRef.current;
             const solveCaptures = FACELET_ORDER.map((faceId) => [...solveMap.get(faceId)!]);
-            const solveDisplay = scannedFacesForDisplay(
-              new Map(
-                [...solveMap.entries()].map(([faceId, colors]) => [
-                  faceId,
-                  [...colors] as ReadColor[],
-                ]),
-              ),
+            solveInputFacesRef.current = new Map(
+              [...solveMap.entries()].map(([faceId, colors]) => [faceId, [...colors]]),
             );
             setState((s) => ({
               ...s,
               phase: 'computing',
               knownFaces: snapshot.knownFaces,
-              scannedFaceColors: solveDisplay,
+              scannedFaceColors: scannedRecord,
               liveScanProgress: 1,
               currentPose: pose,
             }));
