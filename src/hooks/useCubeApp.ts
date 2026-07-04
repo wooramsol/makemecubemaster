@@ -162,6 +162,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
   const liveAccumulator = useRef(new LiveFaceAccumulator());
   const faceletRef = useRef<string>('');
   const solveInputFacesRef = useRef<Map<FaceId, StickerColor[]>>(new Map());
+  const scanLayoutFacesRef = useRef<Map<FaceId, StickerColor[]>>(new Map());
   const rafRef = useRef<number>(0);
   const requestId = useRef(0);
   const phaseRef = useRef<AppPhase>('loading');
@@ -462,7 +463,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
         } else if (msg.type === 'resolved') {
           if (msg.id !== requestId.current) return;
           faceletRef.current = msg.facelet;
-          const orientations = inferScanOrientationIndices(solveInputFacesRef.current, msg.facelet);
+          const orientations = inferScanOrientationIndices(scanLayoutFacesRef.current, msg.facelet);
           setState((s) => ({
             ...s,
             scanFaceOrientations: orientations,
@@ -617,6 +618,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
       solveTriggeredRef.current = false;
       faceletRef.current = '';
       solveInputFacesRef.current = new Map();
+      scanLayoutFacesRef.current = new Map();
       frameProcessor.current?.setSolvingScanMode(false);
       frameProcessor.current?.disableTracking();
       expectedMoveRef.current = null;
@@ -638,6 +640,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
     solveTriggeredRef.current = false;
     faceletRef.current = '';
     solveInputFacesRef.current = new Map();
+    scanLayoutFacesRef.current = new Map();
     frameProcessor.current?.setSolvingScanMode(false);
     frameProcessor.current?.disableTracking();
     expectedMoveRef.current = null;
@@ -778,6 +781,12 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
             const solveCaptures = FACELET_ORDER.map((faceId) => [...solveMap.get(faceId)!]);
             solveInputFacesRef.current = new Map(
               [...solveMap.entries()].map(([faceId, colors]) => [faceId, [...colors]]),
+            );
+            scanLayoutFacesRef.current = new Map(
+              [...facesForDisplay(snapshot.faces)].map(([faceId, colors]) => [
+                faceId,
+                [...toStickerColors(colors)] as StickerColor[],
+              ]),
             );
             setState((s) => ({
               ...s,

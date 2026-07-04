@@ -46,14 +46,15 @@ export function resolveFaceletForSolve(
   const deadline = Date.now() + budgetMs;
   const faces = facesFromRecord(scannedFaces);
 
+  // Prefer plain rotations (no mirror) — matches how the scan palette stores faces.
   let resolved = findSolvableFacelet(faces, isSolvableFacelet, {
-    maxOrientations: 8,
+    maxOrientations: 4,
     deadlineMs: remainingMs(deadline),
   });
   if (resolved) return resolved;
 
   resolved = findSolvableFacelet(faces, isSolvableFacelet, {
-    maxOrientations: 4,
+    maxOrientations: 8,
     deadlineMs: remainingMs(deadline),
   });
   if (resolved) return resolved;

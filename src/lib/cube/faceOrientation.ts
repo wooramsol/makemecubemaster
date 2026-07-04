@@ -77,8 +77,30 @@ export function allFaceOrientations(colors: StickerColor[]): StickerColor[][] {
   return orientations;
 }
 
+/** Fixed slot: 0–3 = rotate k× CW; 4–7 = mirror then rotate k× CW (always 8 entries). */
+export function faceOrientationAtIndex(colors: StickerColor[], index: number): StickerColor[] {
+  if (colors.length !== 9) return colors;
+
+  let face = index >= 4 ? mirrorFaceHorizontally(colors) : [...colors];
+  for (let turn = 0; turn < index % 4; turn++) {
+    face = rotateFaceClockwise(face);
+  }
+  return face;
+}
+
+/** Inverse of faceOrientationAtIndex in the D4 layout used by the solver. */
+export function inverseFaceOrientationIndex(forwardIndex: number): number {
+  if (forwardIndex === 0 || forwardIndex === 2 || forwardIndex >= 4) return forwardIndex;
+  return 4 - forwardIndex;
+}
+
 function orientationsFor(colors: StickerColor[], maxOrientations: 4 | 8): StickerColor[][] {
-  return maxOrientations === 4 ? allFaceRotations(colors) : allFaceOrientations(colors);
+  const count = maxOrientations;
+  const orientations: StickerColor[][] = [];
+  for (let index = 0; index < count; index++) {
+    orientations.push(faceOrientationAtIndex(colors, index));
+  }
+  return orientations;
 }
 
 function isPastDeadline(deadline: number | undefined): boolean {
@@ -128,12 +150,14 @@ export function scanLayoutMatchScoreLoose(
   return score;
 }
 
+/** Lower is closer to the raw scan grid (0 = unchanged; 4–7 = mirrored). */
+export function faceOrientationIndexCost(index: number): number {
+  if (index === 0) return 0;
+  return index >= 4 ? index + 12 : index;
+}
+
 function orientationIndexCost(indices: number[]): number {
-  return indices.reduce((sum, index) => {
-    if (index === 0) return sum;
-    // Mirror variants sit at indices 4–7; penalise them more than plain rotation.
-    return sum + (index >= 4 ? index + 2 : index);
-  }, 0);
+  return indices.reduce((sum, index) => sum + faceOrientationIndexCost(index), 0);
 }
 
 /**

@@ -1,7 +1,7 @@
 import Cube from 'cubejs';
 import { describe, expect, it } from 'vitest';
 import type { FaceId, StickerColor } from '../../types';
-import { rotateFaceClockwise } from './faceOrientation';
+import { mirrorFaceHorizontally, rotateFaceClockwise } from './faceOrientation';
 import {
   faceletInScanLayout,
   inferScanOrientationIndices,
@@ -56,6 +56,38 @@ describe('scanDisplayLayout', () => {
     for (const faceId of ['U', 'R', 'F', 'D', 'L', 'B'] as FaceId[]) {
       expect(displayMap.get(faceId)).toEqual(scanned.get(faceId));
     }
+  });
+
+  it('prefers rotation over mirror when orientation inference ties', () => {
+    const canonical = Cube.random().asString();
+    const canonicalMap = faceletToFaceMap(canonical);
+    const scanned = new Map(canonicalMap);
+    scanned.set('U', Array(9).fill('W') as StickerColor[]);
+
+    const indices = inferScanOrientationIndices(scanned, canonical);
+    expect(indices.U).toBe(0);
+  });
+
+  it('faceletInScanLayout undoes a mirrored scan orientation index', () => {
+    const canonical = Cube.random().asString();
+    const canonicalMap = faceletToFaceMap(canonical);
+    const mirroredF = mirrorFaceHorizontally([...canonicalMap.get('F')!]);
+
+    expect(orientFaceByIndex(mirroredF, 4)).toEqual(canonicalMap.get('F'));
+
+    const displayFacelet = faceletInScanLayout(canonical, { F: 4 });
+    expect(faceletToFaceMap(displayFacelet).get('F')).toEqual(mirroredF);
+  });
+
+  it('faceletInScanLayout recovers mirrored scan grids via inference', () => {
+    const canonical = Cube.random().asString();
+    const canonicalMap = faceletToFaceMap(canonical);
+    const scanned = new Map(canonicalMap);
+    scanned.set('F', mirrorFaceHorizontally([...canonicalMap.get('F')!]));
+
+    const indices = inferScanOrientationIndices(scanned, canonical);
+    const displayFacelet = faceletInScanLayout(canonical, indices);
+    expect(faceletToFaceMap(displayFacelet).get('F')).toEqual(scanned.get('F'));
   });
 
   it('round-trips after applying a move on the solver facelet', () => {
