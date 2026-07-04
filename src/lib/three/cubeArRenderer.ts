@@ -10,6 +10,7 @@ import {
 } from '../cube/moves';
 import { getSelfieDisplayMove } from '../cube/moveRotationDisplay';
 import { getVisibleFaces } from '../vision/visibleFaces';
+import { mirrorFaceCellsHorizontally } from '../vision/selfieView';
 import { configureCameraFromIntrinsics, poseToThreeMatrix } from './poseBridge';
 import { createFaceColorTexture, updateFaceColorTexture } from './faceColorTexture';
 
@@ -133,12 +134,15 @@ export class CubeARRenderer {
         continue;
       }
 
+      const displayColors =
+        this.mode === 'solving' ? mirrorFaceCellsHorizontally(colors) : colors;
+
       let texture = this.faceTextures.get(faceId);
       if (!texture) {
-        texture = createFaceColorTexture(colors);
+        texture = createFaceColorTexture(displayColors);
         this.faceTextures.set(faceId, texture);
       } else {
-        updateFaceColorTexture(texture, colors);
+        updateFaceColorTexture(texture, displayColors);
       }
       mat.map = texture;
       mat.color.setHex(0xffffff);
