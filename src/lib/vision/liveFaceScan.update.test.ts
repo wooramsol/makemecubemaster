@@ -27,14 +27,15 @@ function holdStable(
 }
 
 describe('hold to update scanned face', () => {
-  it('asks to rotate when an already-scanned face is held', () => {
+  it('updates a stored face after a steady hold without tapping rescan', () => {
     const acc = new LiveFaceAccumulator();
-    seedFaces(acc, [['U', U_FACE]]);
+    seedFaces(acc, [['U', U_FACE_WRONG]]);
 
-    const snapshot = acc.update(U_FACE, null, 0);
+    const snapshot = holdStable(acc, U_FACE);
 
-    expect(snapshot.needsNewFace).toBe(true);
-    expect(snapshot.currentFace).toBe('U');
+    expect(snapshot.faceUpdated).toBe('U');
+    expect(snapshot.needsNewFace).toBe(false);
+    expect(acc.getFaces().get('U')).toEqual(U_FACE);
   });
 
   it('replaces a stored face after a steady hold with clearer reads', () => {

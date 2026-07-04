@@ -204,22 +204,24 @@ function pickFaceIdForCapture(
   return null;
 }
 
-/** Already-scanned face held in view — periphery must match stored colors and center must agree. */
+/** Already-scanned face held in view — allow a steady hold to replace the capture. */
 function pickUpdateTarget(
   colors: ReadColor[],
   faces: Map<FaceId, ReadColor[]>,
   rescanTarget: FaceId | null,
 ): FaceId | null {
-  if (!rescanTarget) return null;
-
   const storedMatch = findStoredMatch(colors, faces);
-  if (!storedMatch) return null;
-  if (storedMatch !== rescanTarget) return null;
+  if (storedMatch) {
+    if (rescanTarget && storedMatch !== rescanTarget) return null;
+    return storedMatch;
+  }
 
+  const center = colors[4];
+  if (!isKnownColor(center)) return null;
   const centerFaceId = resolveCenterFaceId(colors);
-  if (centerFaceId && centerFaceId !== storedMatch) return null;
-
-  return storedMatch;
+  if (!centerFaceId || !faces.has(centerFaceId)) return null;
+  if (rescanTarget && centerFaceId !== rescanTarget) return null;
+  return centerFaceId;
 }
 
 function isUnscannedCenterHold(
@@ -400,19 +402,6 @@ export class LiveFaceAccumulator {
         currentFace: storedMatch,
         needsNewFace: true,
         rescanTarget: this.rescanTarget,
-      };
-    }
-
-    if (!this.rescanTarget && storedMatch) {
-      this.stableSinceMs = null;
-      this.stabilityAnchor = null;
-      this.pendingReadings = [];
-      this.pendingMedianReadings = [];
-      return {
-        ...empty,
-        currentFace: storedMatch,
-        holdingScannedFace: true,
-        needsNewFace: true,
       };
     }
 
