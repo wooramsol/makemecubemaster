@@ -1,12 +1,15 @@
 import Cube from 'cubejs';
 import { resolveFaceletForSolve } from '../lib/cube/resolveFacelet';
-import { KOCIEMBA_SOLVE_MAX_DEPTH } from '../lib/cube/solverConfig';
+import {
+  GODS_NUMBER_HTM,
+  KOCIEMBA_SOLVE_MAX_DEPTH,
+  SOLVE_PROBE_TIMEOUT_MS,
+} from '../lib/cube/solverConfig';
 import { parseMoves } from '../lib/cube/moves';
 import type { SolverMessage, SolverResponse } from '../lib/cube/solverClient';
 
 const SOLVED_FACELET = 'UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB';
 const RESOLVE_BUDGET_MS = 12_000;
-const SOLVE_PROBE_TIMEOUT_MS = 8_000;
 
 let initialized = false;
 
@@ -100,6 +103,9 @@ self.onmessage = (event: MessageEvent<SolverMessage>) => {
 
         const algorithm = await solveFaceletInChildWorker(resolved.facelet, SOLVE_PROBE_TIMEOUT_MS);
         const moves = parseMoves(algorithm);
+        if (moves.length > GODS_NUMBER_HTM) {
+          throw new Error(`Solution exceeds God's number (${moves.length} > ${GODS_NUMBER_HTM})`);
+        }
         self.postMessage({
           type: 'solution',
           moves,

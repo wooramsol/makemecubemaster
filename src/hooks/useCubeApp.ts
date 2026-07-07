@@ -38,6 +38,7 @@ import {
 } from '../lib/cube/solvingStepPolicy';
 import { detectWrongMoveFromColors } from '../lib/cube/detectWrongMove';
 import { createSolverWorker, type SolverResponse } from '../lib/cube/solverClient';
+import { CLIENT_SOLVE_TIMEOUT_MS } from '../lib/cube/solverConfig';
 import { emptyColorCounts, getCalibrationFeedback, isColorsReadable } from '../lib/vision/colorClassifier';
 import { formatColourMismatchError, formatArrangementFailureError, isCubeColorBalanced, hasUncertainCells, reconcileLiveScanFaces, solveMapFromScannedRecord } from '../lib/vision/cubeColorReconcile';
 import {
@@ -256,7 +257,7 @@ export function useCubeApp(videoRef: React.RefObject<HTMLVideoElement | null>) {
             error,
           };
         });
-      }, 25_000);
+      }, CLIENT_SOLVE_TIMEOUT_MS);
     },
     [clearSolveTimeout],
   );
